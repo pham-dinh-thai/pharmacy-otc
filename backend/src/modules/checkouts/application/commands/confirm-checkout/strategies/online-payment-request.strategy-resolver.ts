@@ -18,7 +18,9 @@ export class OnlinePaymentRequestStrategyResolver {
       (candidate) => candidate.paymentMethod === method,
     );
 
-    if (!strategy) throw new PaymentMethodUnsupportedException(method);
+    if (!strategy) {
+      throw new PaymentMethodUnsupportedException(method);
+    }
 
     return strategy;
   }

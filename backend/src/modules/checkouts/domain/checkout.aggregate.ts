@@ -40,7 +40,17 @@ export type UpdateCheckoutProps = {
   paymentMethod: PaymentMethod;
 };
 
+export type CheckoutSnapshot = {
+  shippingName: string;
+  shippingAddress: string;
+  shippingPhone: string;
+  paymentMethod: PaymentMethod;
+  status: CheckoutStatus;
+};
+
 export class Checkout {
+  private before: CheckoutSnapshot;
+
   private constructor(
     private readonly id: Id,
     private readonly userId: string,
@@ -55,7 +65,9 @@ export class Checkout {
     private cancelledAt: Date | null,
     private readonly createdAt: Date,
     private updatedAt: Date,
-  ) {}
+  ) {
+    this.before = this.toSnapshot();
+  }
 
   public static create(props: CreateCheckoutProps): Checkout {
     const now = new Date();
@@ -98,6 +110,8 @@ export class Checkout {
   public update(props: UpdateCheckoutProps, now = new Date()): void {
     this.assertEditable(now);
 
+    this.before = this.toSnapshot();
+
     this.updateShippingInfo(
       props.shippingName,
       props.shippingAddress,
@@ -115,6 +129,8 @@ export class Checkout {
   public confirm(now = new Date()): void {
     this.assertEditable(now);
 
+    this.before = this.toSnapshot();
+
     this.status = CheckoutStatus.CONFIRMED;
 
     this.confirmedAt = now;
@@ -123,6 +139,8 @@ export class Checkout {
 
   public cancel(now = new Date()): void {
     this.assertEditable(now);
+
+    this.before = this.toSnapshot();
 
     this.status = CheckoutStatus.CANCELLED;
 
@@ -169,6 +187,20 @@ export class Checkout {
 
   public getStatus(): CheckoutStatus {
     return this.status;
+  }
+
+  public toSnapshot(): CheckoutSnapshot {
+    return {
+      shippingName: this.shippingName,
+      shippingAddress: this.shippingAddress,
+      shippingPhone: this.shippingPhone,
+      paymentMethod: this.paymentMethod,
+      status: this.status,
+    };
+  }
+
+  public getBefore(): CheckoutSnapshot {
+    return { ...this.before };
   }
 
   public getExpiresAt(): Date {

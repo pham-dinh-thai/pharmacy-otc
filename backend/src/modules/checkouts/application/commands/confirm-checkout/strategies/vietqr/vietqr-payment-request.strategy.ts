@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { PaymentMethod } from '../../../../../../shared/domain/enums/payment-method.enum';
-import { PaymentMethodUnsupportedException } from '../../../../../payments/domain/exceptions/payment.exception';
+import { PaymentMethod } from '../../../../../../../shared/domain/enums/payment-method.enum';
+import { PaymentMethodUnsupportedException } from '../../../../../../payments/domain/exceptions/payment.exception';
 import {
   IOnlinePaymentRequestStrategy,
   PaymentRequestResult,
-} from './online-payment-request.strategy';
+} from '../online-payment-request.strategy';
 
 @Injectable()
 export class VietQrPaymentRequestStrategy implements IOnlinePaymentRequestStrategy {
