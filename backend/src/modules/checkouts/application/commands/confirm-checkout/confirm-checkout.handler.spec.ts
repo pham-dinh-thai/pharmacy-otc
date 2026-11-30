@@ -198,7 +198,7 @@ describe('ConfirmCheckoutHandler', () => {
     });
   });
 
-  it('resolves an online strategy before deducting cart items', async () => {
+  it('resolves an online strategy and deducts cart items', async () => {
     const checkout = buildCheckout();
     checkout.update({
       shippingName: 'Nguyen Van A',
