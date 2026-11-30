@@ -1,5 +1,24 @@
-import type { SepayIpnPayload } from '../../application/commands/handle-sepay-ipn/handle-sepay-ipn.command';
 import { PaymentInvalidNotificationException } from '../../domain/exceptions/payment.exception';
+
+export type SepayIpnPayload = {
+  raw: Record<string, unknown>;
+  notificationType: string;
+  order: {
+    id: string;
+    invoiceNumber: string;
+    amount: bigint;
+    status: string;
+  };
+  transaction: {
+    id: string;
+    transactionId: string | null;
+    status: string;
+    amount: bigint;
+    paymentMethod: string | null;
+    bankCode: string | null;
+    responseCode: string | null;
+  };
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

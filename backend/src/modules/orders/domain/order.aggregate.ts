@@ -35,7 +35,15 @@ export type FromPersistentOrderProps = CreateOrderProps & {
   updatedAt: Date;
 };
 
+export type OrderSnapshot = {
+  status: OrderStatus;
+  paymentStatus: OrderPaymentStatus;
+  paidAt: string | null;
+};
+
 export class Order {
+  private before: OrderSnapshot;
+
   private constructor(
     private readonly id: Id,
     private readonly checkoutId: string,
@@ -56,7 +64,9 @@ export class Order {
     private paidAt: Date | null,
     private readonly createdAt: Date,
     private updatedAt: Date,
-  ) {}
+  ) {
+    this.before = this.toSnapshot();
+  }
 
   public static create(props: CreateOrderProps): Order {
     Order.assertHasLines(props.lines);
@@ -116,6 +126,8 @@ export class Order {
       throw new OrderAlreadyPaidException();
     }
 
+    this.before = this.toSnapshot();
+
     this.paymentStatus = OrderPaymentStatus.PAID;
     this.paidAt = now;
 
@@ -130,6 +142,8 @@ export class Order {
   public confirm(now = new Date()): void {
     this.assertStatus(OrderStatus.PENDING, 'confirmed');
 
+    this.before = this.toSnapshot();
+
     this.status = OrderStatus.CONFIRMED;
     this.confirmedAt = now;
     this.updatedAt = now;
@@ -137,6 +151,8 @@ export class Order {
 
   public fail(now = new Date()): void {
     this.assertStatus(OrderStatus.PENDING, 'marked as failed');
+
+    this.before = this.toSnapshot();
 
     this.status = OrderStatus.FAILED;
     this.failedAt = now;
@@ -146,6 +162,8 @@ export class Order {
   public startDelivery(now = new Date()): void {
     this.assertStatus(OrderStatus.CONFIRMED, 'started delivery');
 
+    this.before = this.toSnapshot();
+
     this.status = OrderStatus.DELIVERING;
     this.deliveringAt = now;
     this.updatedAt = now;
@@ -153,6 +171,8 @@ export class Order {
 
   public complete(now = new Date()): void {
     this.assertStatus(OrderStatus.DELIVERING, 'completed');
+
+    this.before = this.toSnapshot();
 
     this.status = OrderStatus.COMPLETED;
     this.completedAt = now;
@@ -166,6 +186,8 @@ export class Order {
     ) {
       throw new InvalidOrderStatusException('cancelled', this.status);
     }
+
+    this.before = this.toSnapshot();
 
     this.status = OrderStatus.CANCELLED;
     this.cancelledAt = now;
@@ -227,6 +249,18 @@ export class Order {
 
   public getPaymentStatus(): OrderPaymentStatus {
     return this.paymentStatus;
+  }
+
+  public toSnapshot(): OrderSnapshot {
+    return {
+      status: this.status,
+      paymentStatus: this.paymentStatus,
+      paidAt: this.paidAt?.toISOString() ?? null,
+    };
+  }
+
+  public getBefore(): OrderSnapshot {
+    return { ...this.before };
   }
 
   public getConfirmedAt(): Date | null {

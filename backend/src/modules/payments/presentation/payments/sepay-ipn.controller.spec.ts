@@ -1,7 +1,11 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { CommandBus } from '@nestjs/cqrs';
-import { HandleSepayIpnCommand } from '../../application/commands/handle-sepay-ipn/handle-sepay-ipn.command';
-import { parseSepayIpn } from '../../infrastructure/sepay/sepay-ipn.mapper';
+import { HandlePaymentIpnCommand } from '../../application/commands/handle-payment-ipn/handle-payment-ipn.command';
+import type {
+  IPaymentIpnValidator,
+  PaymentIpnResult,
+} from '../../application/commands/handle-payment-ipn/payment-ipn-validator.port';
+import { PaymentProvider } from '../../domain/enums/payment-provider.enum';
 import { SepayIpnController } from './sepay-ipn.controller';
 
 const body = {
@@ -21,26 +25,49 @@ const body = {
   },
 };
 
+const paidResult: PaymentIpnResult = {
+  kind: 'PAID',
+  provider: PaymentProvider.SEPAY,
+  transactionRef: 'DH0123456789',
+  amount: 25000n,
+  transactionAmount: 25000n,
+  providerTransactionNo: '68ba94ac80123',
+  bankCode: null,
+  responseCode: null,
+  raw: body,
+};
+
 describe('SepayIpnController', () => {
-  it('parses the body and dispatches the IPN command', async () => {
+  it('validates the body and dispatches the IPN command', async () => {
     const execute = jest.fn<CommandBus['execute']>(() => Promise.resolve());
-    const controller = new SepayIpnController({
-      execute,
-    } as unknown as CommandBus);
+    const validate = jest
+      .fn<IPaymentIpnValidator['validate']>()
+      .mockReturnValue(paidResult);
+    const controller = new SepayIpnController(
+      { execute } as unknown as CommandBus,
+      { validate },
+    );
 
     await expect(controller.handle(body)).resolves.toEqual({ success: true });
+    expect(validate).toHaveBeenCalledWith(body);
     expect(execute).toHaveBeenCalledWith(
-      new HandleSepayIpnCommand(parseSepayIpn(body)),
+      new HandlePaymentIpnCommand(paidResult),
     );
   });
 
   it('rejects an invalid body before dispatching', async () => {
     const execute = jest.fn<CommandBus['execute']>(() => Promise.resolve());
-    const controller = new SepayIpnController({
-      execute,
-    } as unknown as CommandBus);
+    const validate = jest
+      .fn<IPaymentIpnValidator['validate']>()
+      .mockImplementation(() => {
+        throw new Error('invalid IPN');
+      });
+    const controller = new SepayIpnController(
+      { execute } as unknown as CommandBus,
+      { validate },
+    );
 
-    await expect(controller.handle({})).rejects.toThrow();
+    await expect(controller.handle({})).rejects.toThrow('invalid IPN');
     expect(execute).not.toHaveBeenCalled();
   });
 });
