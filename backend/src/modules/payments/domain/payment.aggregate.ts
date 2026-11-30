@@ -17,6 +17,14 @@ export type PaymentSettlement = {
   payload: Record<string, unknown>;
 };
 
+export type PaymentSnapshot = {
+  status: PaymentStatus;
+  paidAt: string | null;
+  providerTransactionNo: string | null;
+  bankCode: string | null;
+  responseCode: string | null;
+};
+
 export type CreatePaymentProps = {
   orderId: string;
   provider: PaymentProvider;
@@ -42,6 +50,8 @@ export type FromPersistentPaymentProps = {
 };
 
 export class Payment {
+  private before: PaymentSnapshot;
+
   private constructor(
     private readonly id: Id,
     private readonly orderId: string,
@@ -55,7 +65,9 @@ export class Payment {
     private paidAt: Date | null,
     private readonly createdAt: Date,
     private updatedAt: Date,
-  ) {}
+  ) {
+    this.before = this.toSnapshot();
+  }
 
   public static create(props: CreatePaymentProps): Payment {
     const now = new Date();
@@ -100,6 +112,8 @@ export class Payment {
       throw new PaymentInvalidStatusException(this.status);
     }
 
+    this.before = this.toSnapshot();
+
     this.status = PaymentStatus.SUCCESS;
     this.settlement = settlement;
     this.paidAt = now;
@@ -137,6 +151,20 @@ export class Payment {
 
   public getStatus(): PaymentStatus {
     return this.status;
+  }
+
+  public toSnapshot(): PaymentSnapshot {
+    return {
+      status: this.status,
+      paidAt: this.paidAt?.toISOString() ?? null,
+      providerTransactionNo: this.settlement?.providerTransactionNo ?? null,
+      bankCode: this.settlement?.bankCode ?? null,
+      responseCode: this.settlement?.responseCode ?? null,
+    };
+  }
+
+  public getBefore(): PaymentSnapshot {
+    return { ...this.before };
   }
 
   public getSettlement(): PaymentSettlement | null {

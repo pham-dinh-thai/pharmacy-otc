@@ -14,7 +14,6 @@ import {
   ORDERS_REPOSITORY,
   type IOrdersRepository,
 } from '../../../../orders/domain/orders.repository';
-import { PaymentProvider } from '../../../domain/enums/payment-provider.enum';
 import {
   PaymentAmountMismatchException,
   PaymentInvalidNotificationException,
@@ -24,10 +23,10 @@ import {
   PAYMENTS_REPOSITORY,
   type IPaymentsRepository,
 } from '../../../domain/payments.repository';
-import { HandleSepayIpnCommand } from './handle-sepay-ipn.command';
+import { HandlePaymentIpnCommand } from './handle-payment-ipn.command';
 
-@CommandHandler(HandleSepayIpnCommand)
-export class HandleSepayIpnHandler implements ICommandHandler<HandleSepayIpnCommand> {
+@CommandHandler(HandlePaymentIpnCommand)
+export class HandlePaymentIpnHandler implements ICommandHandler<HandlePaymentIpnCommand> {
   public constructor(
     @Inject(UNIT_OF_WORK)
     private readonly unitOfWork: IUnitOfWork,
@@ -41,45 +40,44 @@ export class HandleSepayIpnHandler implements ICommandHandler<HandleSepayIpnComm
     private readonly commandBus: CommandBus,
   ) {}
 
-  public async execute(command: HandleSepayIpnCommand): Promise<void> {
+  public async execute(command: HandlePaymentIpnCommand): Promise<void> {
     return this.unitOfWork.run(async () => {
-      if (command.payload.notificationType !== 'ORDER_PAID') {
+      const { result } = command;
+
+      if (result.kind === 'IGNORED') {
         return;
       }
 
-      if (command.payload.transaction.status !== 'APPROVED') {
-        throw new PaymentInvalidNotificationException();
-      }
-
       const payment = await this.paymentsRepository.findByTransactionRef(
-        command.payload.order.invoiceNumber,
+        result.transactionRef,
         { forUpdate: true },
       );
 
       if (!payment) {
-        throw new PaymentNotFoundException(command.payload.order.invoiceNumber);
+        throw new PaymentNotFoundException(result.transactionRef);
       }
 
-      if (payment.getProvider() !== PaymentProvider.SEPAY) {
+      if (payment.getProvider() !== result.provider) {
         throw new PaymentInvalidNotificationException();
       }
 
       if (
-        payment.getAmount() !== command.payload.order.amount ||
-        payment.getAmount() !== command.payload.transaction.amount
+        payment.getAmount() !== result.amount ||
+        payment.getAmount() !== result.transactionAmount
       ) {
         throw new PaymentAmountMismatchException();
       }
 
+      const paymentBefore = payment.getBefore();
+
       payment.markSucceeded({
-        providerTransactionNo:
-          command.payload.transaction.transactionId ??
-          command.payload.transaction.id ??
-          null,
-        bankCode: command.payload.transaction.bankCode ?? null,
-        responseCode: command.payload.transaction.responseCode ?? null,
-        payload: command.payload.raw,
+        providerTransactionNo: result.providerTransactionNo,
+        bankCode: result.bankCode,
+        responseCode: result.responseCode,
+        payload: result.raw,
       });
+
+      const paymentAfter = payment.toSnapshot();
 
       await this.paymentsRepository.update(payment);
 
@@ -95,12 +93,11 @@ export class HandleSepayIpnHandler implements ICommandHandler<HandleSepayIpnComm
         return;
       }
 
-      const before = {
-        orderStatus: order.getStatus(),
-        paymentStatus: order.getPaymentStatus(),
-      };
+      const orderBefore = order.getBefore();
 
       order.markPaid();
+
+      const orderAfter = order.toSnapshot();
 
       await this.ordersRepository.update(order);
 
@@ -110,16 +107,18 @@ export class HandleSepayIpnHandler implements ICommandHandler<HandleSepayIpnComm
             action: 'payment_ipn',
             entityType: EntityType.ORDERS,
             entityId: order.getId(),
-            before,
+            before: {
+              orderStatus: orderBefore.status,
+              paymentStatus: orderBefore.paymentStatus,
+              providerPaymentStatus: paymentBefore.status,
+              providerTransactionNo: paymentBefore.providerTransactionNo,
+            },
             after: {
-              orderStatus: order.getStatus(),
-              paymentStatus: order.getPaymentStatus(),
-              paidAt: order.getPaidAt()?.toISOString() ?? null,
-              providerPaymentStatus: payment.getStatus(),
-              providerTransactionNo:
-                command.payload.transaction.transactionId ??
-                command.payload.transaction.id ??
-                null,
+              orderStatus: orderAfter.status,
+              paymentStatus: orderAfter.paymentStatus,
+              paidAt: orderAfter.paidAt,
+              providerPaymentStatus: paymentAfter.status,
+              providerTransactionNo: paymentAfter.providerTransactionNo,
             },
           }),
         ),

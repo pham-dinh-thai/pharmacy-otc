@@ -5,56 +5,51 @@ import { RecordAuditLogCommand } from '../../../../audit-logs/application/comman
 import { Order } from '../../../../orders/domain/order.aggregate';
 import { OrderLine } from '../../../../orders/domain/order-line.entity';
 import { OrderPaymentStatus } from '../../../../orders/domain/enums/order-payment-status.enum';
+import { OrderStatus } from '../../../../orders/domain/enums/order-status.enum';
 import { OrderNotFoundException } from '../../../../orders/domain/exceptions/order.exception';
 import type { IOrdersRepository } from '../../../../orders/domain/orders.repository';
 import { PaymentProvider } from '../../../domain/enums/payment-provider.enum';
 import { PaymentStatus } from '../../../domain/enums/payment-status.enum';
 import {
   PaymentAmountMismatchException,
+  PaymentInvalidNotificationException,
   PaymentNotFoundException,
 } from '../../../domain/exceptions/payment.exception';
 import { Payment } from '../../../domain/payment.aggregate';
 import type { IPaymentsRepository } from '../../../domain/payments.repository';
-import {
-  HandleSepayIpnCommand,
-  type SepayIpnPayload,
-} from './handle-sepay-ipn.command';
-import { HandleSepayIpnHandler } from './handle-sepay-ipn.handler';
+import { HandlePaymentIpnCommand } from './handle-payment-ipn.command';
+import { type PaymentIpnResult } from './payment-ipn-validator.port';
+import { HandlePaymentIpnHandler } from './handle-payment-ipn.handler';
 
 const USER_ID = '9f7a1c3e-2b4d-4a61-8f0e-1c2d3e4f5a6b';
 const CHECKOUT_ID = '01931f7a-1c3e-7a61-8f0e-1c2d3e4f5a6b';
 const PRODUCT_ID = '642b3190-9e97-4ce3-8533-894bc879b4fc';
 const TRANSACTION_REF = 'DH0123456789';
 
-const createPayload = (): SepayIpnPayload => ({
+type PaidResult = Extract<PaymentIpnResult, { kind: 'PAID' }>;
+
+const createResult = (overrides: Partial<PaidResult> = {}): PaidResult => ({
+  kind: 'PAID',
+  provider: PaymentProvider.SEPAY,
+  transactionRef: TRANSACTION_REF,
+  amount: 25000n,
+  transactionAmount: 25000n,
+  providerTransactionNo: '68ba94ac80123',
+  bankCode: null,
+  responseCode: null,
   raw: { notification_type: 'ORDER_PAID' },
-  notificationType: 'ORDER_PAID',
-  order: {
-    id: 'sepay-order-uuid',
-    invoiceNumber: TRANSACTION_REF,
-    amount: 25000n,
-    status: 'CAPTURED',
-  },
-  transaction: {
-    id: 'sepay-transaction-uuid',
-    transactionId: '68ba94ac80123',
-    status: 'APPROVED',
-    amount: 25000n,
-    paymentMethod: 'BANK_TRANSFER',
-    bankCode: null,
-    responseCode: null,
-  },
+  ...overrides,
 });
 
 type SetupOptions = {
-  payload?: SepayIpnPayload;
+  result?: PaymentIpnResult;
   paymentFound?: boolean;
   orderFound?: boolean;
   orderAlreadyPaid?: boolean;
 };
 
 const setup = ({
-  payload = createPayload(),
+  result = createResult(),
   paymentFound = true,
   orderFound = true,
   orderAlreadyPaid = false,
@@ -108,7 +103,7 @@ const setup = ({
   );
   const run = jest.fn<IUnitOfWork['run']>((work) => work());
 
-  const handler = new HandleSepayIpnHandler(
+  const handler = new HandlePaymentIpnHandler(
     { run } as unknown as IUnitOfWork,
     {
       findByTransactionRef: findPayment,
@@ -123,7 +118,7 @@ const setup = ({
 
   return {
     handler,
-    payload,
+    result,
     order,
     payment,
     findPayment,
@@ -134,11 +129,11 @@ const setup = ({
   };
 };
 
-describe('HandleSepayIpnHandler', () => {
+describe('HandlePaymentIpnHandler', () => {
   it('settles the payment, marks the order paid and records an audit entry', async () => {
     const {
       handler,
-      payload,
+      result,
       payment,
       order,
       findPayment,
@@ -149,7 +144,7 @@ describe('HandleSepayIpnHandler', () => {
     } = setup();
 
     await expect(
-      handler.execute(new HandleSepayIpnCommand(payload)),
+      handler.execute(new HandlePaymentIpnCommand(result)),
     ).resolves.toBeUndefined();
 
     expect(findPayment).toHaveBeenCalledWith(TRANSACTION_REF, {
@@ -161,23 +156,39 @@ describe('HandleSepayIpnHandler', () => {
     expect(payment.getStatus()).toBe(PaymentStatus.SUCCESS);
     expect(payment.getSettlement()).toMatchObject({
       providerTransactionNo: '68ba94ac80123',
-      payload: payload.raw,
+      payload: result.kind === 'PAID' ? result.raw : undefined,
     });
     expect(order.getPaymentStatus()).toBe(OrderPaymentStatus.PAID);
     expect(updatePayment).toHaveBeenCalledWith(payment);
     expect(updateOrder).toHaveBeenCalledWith(order);
     expect(execute).toHaveBeenCalledTimes(1);
     expect(execute.mock.calls[0]?.[0]).toBeInstanceOf(RecordAuditLogCommand);
+    expect(execute.mock.calls[0]?.[0]).toMatchObject({
+      props: {
+        before: {
+          orderStatus: OrderStatus.PENDING,
+          paymentStatus: OrderPaymentStatus.UNPAID,
+          providerPaymentStatus: PaymentStatus.PENDING,
+          providerTransactionNo: null,
+        },
+        after: {
+          orderStatus: OrderStatus.CONFIRMED,
+          paymentStatus: OrderPaymentStatus.PAID,
+          providerPaymentStatus: PaymentStatus.SUCCESS,
+          providerTransactionNo: '68ba94ac80123',
+        },
+      },
+    });
   });
 
-  it('acknowledges non-paid notifications without touching payment or order', async () => {
-    const payload = createPayload();
-    payload.notificationType = 'TRANSACTION_VOID';
+  it('acknowledges an ignored notification without touching payment or order', async () => {
     const { handler, findPayment, updatePayment, updateOrder, execute } = setup(
-      { payload },
+      {
+        result: { kind: 'IGNORED' },
+      },
     );
 
-    await handler.execute(new HandleSepayIpnCommand(payload));
+    await handler.execute(new HandlePaymentIpnCommand({ kind: 'IGNORED' }));
 
     expect(findPayment).not.toHaveBeenCalled();
     expect(updatePayment).not.toHaveBeenCalled();
@@ -185,24 +196,44 @@ describe('HandleSepayIpnHandler', () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
-  it('rejects a non-approved transaction', async () => {
-    const payload = createPayload();
-    payload.transaction.status = 'DECLINED';
-    const { handler, updatePayment } = setup({ payload });
+  it('rejects a mismatched provider', async () => {
+    const { handler, updatePayment } = setup({
+      result: createResult({ provider: PaymentProvider.ZALOPAY }),
+    });
 
     await expect(
-      handler.execute(new HandleSepayIpnCommand(payload)),
-    ).rejects.toThrow();
+      handler.execute(
+        new HandlePaymentIpnCommand(
+          createResult({ provider: PaymentProvider.ZALOPAY }),
+        ),
+      ),
+    ).rejects.toBeInstanceOf(PaymentInvalidNotificationException);
     expect(updatePayment).not.toHaveBeenCalled();
   });
 
-  it('rejects an amount mismatch', async () => {
-    const payload = createPayload();
-    payload.transaction.amount = 99999n;
-    const { handler } = setup({ payload });
+  it('rejects an order amount mismatch', async () => {
+    const { handler } = setup({
+      result: createResult({ amount: 99999n }),
+    });
 
     await expect(
-      handler.execute(new HandleSepayIpnCommand(payload)),
+      handler.execute(
+        new HandlePaymentIpnCommand(createResult({ amount: 99999n })),
+      ),
+    ).rejects.toBeInstanceOf(PaymentAmountMismatchException);
+  });
+
+  it('rejects a transaction amount mismatch', async () => {
+    const { handler } = setup({
+      result: createResult({ transactionAmount: 99999n }),
+    });
+
+    await expect(
+      handler.execute(
+        new HandlePaymentIpnCommand(
+          createResult({ transactionAmount: 99999n }),
+        ),
+      ),
     ).rejects.toBeInstanceOf(PaymentAmountMismatchException);
   });
 
@@ -210,7 +241,7 @@ describe('HandleSepayIpnHandler', () => {
     const { handler } = setup({ paymentFound: false });
 
     await expect(
-      handler.execute(new HandleSepayIpnCommand(createPayload())),
+      handler.execute(new HandlePaymentIpnCommand(createResult())),
     ).rejects.toBeInstanceOf(PaymentNotFoundException);
   });
 
@@ -218,22 +249,23 @@ describe('HandleSepayIpnHandler', () => {
     const { handler } = setup({ orderFound: false });
 
     await expect(
-      handler.execute(new HandleSepayIpnCommand(createPayload())),
+      handler.execute(new HandlePaymentIpnCommand(createResult())),
     ).rejects.toBeInstanceOf(OrderNotFoundException);
   });
 
   it('does not re-mark an already paid order on a retried IPN', async () => {
-    const { handler, payload, payment, updateOrder, execute } = setup({
+    const { handler, result, payment, updateOrder, execute } = setup({
       orderAlreadyPaid: true,
     });
     payment.markSucceeded({
-      providerTransactionNo: '68ba94ac80123',
+      providerTransactionNo:
+        result.kind === 'PAID' ? result.providerTransactionNo : null,
       bankCode: null,
       responseCode: null,
-      payload: payload.raw,
+      payload: result.kind === 'PAID' ? result.raw : {},
     });
 
-    await handler.execute(new HandleSepayIpnCommand(payload));
+    await handler.execute(new HandlePaymentIpnCommand(result));
 
     expect(updateOrder).not.toHaveBeenCalled();
     expect(execute).not.toHaveBeenCalled();
