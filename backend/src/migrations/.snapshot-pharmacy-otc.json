@@ -1571,8 +1571,7 @@
           "enumItems": [
             "cod",
             "sepay",
-            "zalopay",
-            "vietqr"
+            "zalopay"
           ],
           "mappedType": "enum"
         },
@@ -1725,8 +1724,8 @@
       "checks": [
         {
           "name": "checkouts_payment_method_check",
-          "expression": "\"payment_method\" in ('cod', 'sepay', 'zalopay', 'vietqr')",
-          "definition": "check (\"payment_method\" in ('cod', 'sepay', 'zalopay', 'vietqr'))",
+          "expression": "\"payment_method\" in ('cod', 'sepay', 'zalopay')",
+          "definition": "check (\"payment_method\" in ('cod', 'sepay', 'zalopay'))",
           "columnName": "payment_method"
         },
         {
@@ -3972,8 +3971,7 @@
           "collation": null,
           "enumItems": [
             "sepay",
-            "zalopay",
-            "vietqr"
+            "zalopay"
           ],
           "mappedType": "enum"
         },
@@ -4126,8 +4124,8 @@
         },
         {
           "name": "payments_provider_check",
-          "expression": "\"provider\" in ('sepay', 'zalopay', 'vietqr')",
-          "definition": "check (\"provider\" in ('sepay', 'zalopay', 'vietqr'))",
+          "expression": "\"provider\" in ('sepay', 'zalopay')",
+          "definition": "check (\"provider\" in ('sepay', 'zalopay'))",
           "columnName": "provider"
         },
         {

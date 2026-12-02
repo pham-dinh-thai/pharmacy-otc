@@ -11,7 +11,6 @@ import {
 } from './application/commands/confirm-checkout/strategies/online-payment-request.strategy';
 import { OnlinePaymentRequestStrategyResolver } from './application/commands/confirm-checkout/strategies/online-payment-request.strategy-resolver';
 import { SepayPaymentRequestStrategy } from './application/commands/confirm-checkout/strategies/sepay/sepay-payment-request.strategy';
-import { VietQrPaymentRequestStrategy } from './application/commands/confirm-checkout/strategies/vietqr/vietqr-payment-request.strategy';
 import { ZalopayPaymentRequestStrategy } from './application/commands/confirm-checkout/strategies/zalopay/zalopay-payment-request.strategy';
 import { UpdateCheckoutHandler } from './application/commands/update-checkout/update-checkout.handler';
 import { GetCheckoutHandler } from './application/queries/get-checkout/get-checkout.handler';
@@ -41,13 +40,8 @@ import { CreateSepayPaymentFormAdapter } from './infrastructure/adapters/create-
       useFactory: (
         sepay: IOnlinePaymentRequestStrategy,
         zalopay: IOnlinePaymentRequestStrategy,
-        vietqr: IOnlinePaymentRequestStrategy,
-      ): IOnlinePaymentRequestStrategy[] => [sepay, zalopay, vietqr],
-      inject: [
-        SepayPaymentRequestStrategy,
-        ZalopayPaymentRequestStrategy,
-        VietQrPaymentRequestStrategy,
-      ],
+      ): IOnlinePaymentRequestStrategy[] => [sepay, zalopay],
+      inject: [SepayPaymentRequestStrategy, ZalopayPaymentRequestStrategy],
     },
     {
       provide: CREATE_SEPAY_PAYMENT_FORM_PORT,
@@ -55,7 +49,6 @@ import { CreateSepayPaymentFormAdapter } from './infrastructure/adapters/create-
     },
     SepayPaymentRequestStrategy,
     ZalopayPaymentRequestStrategy,
-    VietQrPaymentRequestStrategy,
     OnlinePaymentRequestStrategyResolver,
     CreateCheckoutHandler,
     UpdateCheckoutHandler,

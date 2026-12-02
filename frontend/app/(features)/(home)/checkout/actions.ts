@@ -20,7 +20,7 @@ type ConfirmErrorCode =
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const PAYMENT_METHODS = ['cod', 'sepay', 'zalopay', 'vietqr'] as const;
+const PAYMENT_METHODS = ['cod', 'sepay', 'zalopay'] as const;
 const MAX_NAME_LENGTH = 255;
 const MAX_ADDRESS_LENGTH = 500;
 const MAX_PHONE_LENGTH = 20;

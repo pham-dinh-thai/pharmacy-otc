@@ -62,7 +62,6 @@ const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   cod: 'Thanh toán khi nhận hàng (COD)',
   sepay: 'SePay — Chuyển khoản ngân hàng',
   zalopay: 'ZaloPay',
-  vietqr: 'VietQR',
 };
 
 const PAYMENT_METHOD_OPTIONS = (

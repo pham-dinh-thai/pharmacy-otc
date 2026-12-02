@@ -14,7 +14,7 @@ describe('CheckoutMapper', () => {
       shippingName: 'Nguyen Van A',
       shippingAddress: '1 Nguyen Hue',
       shippingPhone: '0901234567',
-      paymentMethod: PaymentMethod.VIETQR,
+      paymentMethod: PaymentMethod.SEPAY,
       lines: [
         CheckoutLine.create({
           productId: PRODUCT_ID,
@@ -34,7 +34,7 @@ describe('CheckoutMapper', () => {
     expect(mikroCheckout.id).toBe(checkout.getId());
     expect(mikroCheckout.userId).toBe(USER_ID);
     expect(mikroCheckout.status).toBe(CheckoutStatus.PENDING);
-    expect(mikroCheckout.paymentMethod).toBe(PaymentMethod.VIETQR);
+    expect(mikroCheckout.paymentMethod).toBe(PaymentMethod.SEPAY);
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({
       checkoutId: checkout.getId(),
@@ -55,7 +55,7 @@ describe('CheckoutMapper', () => {
     expect(restored.getId()).toBe(checkout.getId());
     expect(restored.getUserId()).toBe(USER_ID);
     expect(restored.getStatus()).toBe(CheckoutStatus.PENDING);
-    expect(restored.getPaymentMethod()).toBe(PaymentMethod.VIETQR);
+    expect(restored.getPaymentMethod()).toBe(PaymentMethod.SEPAY);
     expect(restored.getLines()).toHaveLength(1);
     expect(restored.getLines()[0].getProductId()).toBe(PRODUCT_ID);
     expect(restored.getLines()[0].getProductName()).toBe('Paracetamol 500mg');

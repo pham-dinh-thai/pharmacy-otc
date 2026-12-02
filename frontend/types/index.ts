@@ -61,7 +61,7 @@ export interface CheckoutLineResponse {
   lineTotal: string;
 }
 
-export type PaymentMethod = 'cod' | 'sepay' | 'zalopay' | 'vietqr';
+export type PaymentMethod = 'cod' | 'sepay' | 'zalopay';
 
 export interface CheckoutDetailResponse {
   id: string;
@@ -84,7 +84,7 @@ export interface ConfirmCheckoutResponse {
 
 export interface PaymentGatewayResponse {
   orderId: string;
-  provider: 'sepay' | 'zalopay' | 'vietqr';
+  provider: 'sepay' | 'zalopay';
   status: 'pending' | 'success' | 'failed' | 'expired';
   amount: string;
   transactionRef: string;
