@@ -68,3 +68,9 @@ export class AuthEmployeeResignedException extends DomainException {
     super('Employee resigned', 'AUTH_EMPLOYEE_RESIGNED');
   }
 }
+
+export class OtpNotFoundOrExpiredException extends DomainException {
+  public constructor() {
+    super('Otp invalid: not found or expired', 'OTP_INVALID');
+  }
+}

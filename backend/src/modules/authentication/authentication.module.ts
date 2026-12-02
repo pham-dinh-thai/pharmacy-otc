@@ -22,11 +22,16 @@ import { RefreshTokenHandler } from './application/commands/refresh-token/refres
 import { GET_USER_BY_ID_PORT } from './application/commands/refresh-token/ports/get-user-by-id-port';
 import { GetUserByIdAdapter } from './infrastructure/adapters/get-user-by-id.adapter';
 import { SecurityModule } from '../../shared/modules/security/security.module';
-import { ForgotPasswordHandler } from './application/commands/forgot-password/forgot-password.handler';
 import { ChangePasswordHandler } from './application/commands/change-password/change-password.handler';
 import { LogoutHandler } from './application/commands/logout/logout.handler';
 import { GET_EMPLOYMENT_STATUS_PORT } from './application/ports/get-employment-status.port';
 import { GetEmploymentStatusAdapter } from './infrastructure/adapters/get-employment-status.adapter';
+import { ResetPasswordHandler } from './application/commands/reset-password/reset-password.handler';
+import { CREATE_OTP_PORT } from './application/ports/create-otp.port';
+import { CreateOtpAdapter } from './infrastructure/adapters/create-otp.adapter';
+import { OTP_STORE_PORT } from './application/ports/otp-store.port';
+import { RedisOtpStoreAdapter } from './infrastructure/adapters/redis-otp-store.adapter';
+import { RequestPasswordResetHandler } from './application/commands/request-password-reset/request-password-reset.handler';
 
 @Module({
   imports: [MikroOrmModule.forFeature([MikroAccount]), SecurityModule],
@@ -46,10 +51,13 @@ import { GetEmploymentStatusAdapter } from './infrastructure/adapters/get-employ
       provide: REFRESH_TOKEN_VERIFY_PORT,
       useClass: JwtRefreshTokenVerifyAdapter,
     },
+    { provide: CREATE_OTP_PORT, useClass: CreateOtpAdapter },
+    { provide: OTP_STORE_PORT, useClass: RedisOtpStoreAdapter },
     LoginHandler,
     RegisterHandler,
     RefreshTokenHandler,
-    ForgotPasswordHandler,
+    RequestPasswordResetHandler,
+    ResetPasswordHandler,
     ChangePasswordHandler,
     LogoutHandler,
   ],

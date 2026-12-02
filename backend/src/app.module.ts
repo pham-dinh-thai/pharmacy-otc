@@ -26,6 +26,7 @@ import { StorefrontModule } from './modules/storefront/storefront.module';
 import { CartsModule } from './modules/carts/carts.module';
 import { CheckoutsModule } from './modules/checkouts/checkouts.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 
 @Module({
   imports: [
@@ -67,6 +68,7 @@ import { PaymentsModule } from './modules/payments/payments.module';
     CartsModule,
     CheckoutsModule,
     PaymentsModule,
+    NotificationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
