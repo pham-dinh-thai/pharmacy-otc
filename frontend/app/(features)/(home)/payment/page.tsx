@@ -23,7 +23,6 @@ type SearchParams = {
 const PAYMENT_METHOD_LABELS: Partial<Record<PaymentMethod, string>> = {
   sepay: 'SePay — Chuyển khoản ngân hàng',
   zalopay: 'ZaloPay',
-  vietqr: 'VietQR',
 };
 
 export default function PaymentPage({
