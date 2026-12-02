@@ -26,6 +26,7 @@ import { MikroCheckoutLine } from './src/modules/checkouts/infrastructure/entiti
 import { MikroOrder } from './src/modules/orders/infrastructure/entities/mikro-order.entity';
 import { MikroOrderLine } from './src/modules/orders/infrastructure/entities/mikro-order-line.entity';
 import { MikroPayment } from './src/modules/payments/infrastructure/entities/mikro-payment.entity';
+import { MikroNotification } from './src/modules/notifications/infrastructure/entities/mikro-notification.entity';
 
 dotenv.config({ path: path.resolve('../.env') });
 
@@ -62,6 +63,7 @@ export default defineConfig({
     MikroOrder,
     MikroOrderLine,
     MikroPayment,
+    MikroNotification,
   ],
   entitiesTs: [
     MikroProduct,
@@ -89,6 +91,7 @@ export default defineConfig({
     MikroOrder,
     MikroOrderLine,
     MikroPayment,
+    MikroNotification,
   ],
 
   debug: process.env.NODE_ENV !== 'production',

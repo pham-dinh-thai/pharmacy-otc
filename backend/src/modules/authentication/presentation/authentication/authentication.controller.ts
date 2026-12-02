@@ -22,9 +22,11 @@ import { LoginCommand } from '../../application/commands/login/login.command';
 import { RefreshTokenCommand } from '../../application/commands/refresh-token/refresh-token.command';
 import { type Request, type Response } from 'express';
 import { ConfigService } from '@nestjs/config';
-import { ForgotPasswordRequest } from './requests/forgot-password.request';
-import { ForgotPasswordCommand } from '../../application/commands/forgot-password/forgot-password.command';
 import { ChangePasswordRequest } from './requests/change-password.request';
+import { RequestPasswordResetRequest } from './requests/request-password-reset.request';
+import { RequestPasswordResetCommand } from '../../application/commands/request-password-reset/request-password-reset.command';
+import { VerifyPasswordResetOtpRequest } from './requests/verify-password-reset-otp.request';
+import { ResetPasswordCommand } from '../../application/commands/reset-password/reset-password.command';
 import { ActorContext } from '../../../../shared/modules/security/actor-context.decorator';
 import { type ActorHeaders } from '../../../../shared/types/actor-headers';
 import { ChangePasswordCommand } from '../../application/commands/change-password/change-password.command';
@@ -166,21 +168,46 @@ export class AuthenticationController {
     return { accessToken, mustChangePassword };
   }
 
-  @Patch('/password/forgot')
+  @Post('/password/reset')
+  @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(RateLimitGuard)
   @RateLimit({
     points: 5,
     windowSeconds: 60,
-    keyPrefix: 'forgot-password',
+    keyPrefix: 'password-reset',
     keyBy: 'email',
   })
-  public async forgotPassword(
-    @Body() request: ForgotPasswordRequest,
+  public async requestPasswordReset(
+    @Body() request: RequestPasswordResetRequest,
+  ): Promise<void> {
+    await this.commandBus.execute(
+      new RequestPasswordResetCommand(request.email),
+    );
+  }
+
+  @Post('/password/reset/verify')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(RateLimitGuard)
+  @RateLimit({
+    points: 5,
+    windowSeconds: 60,
+    keyPrefix: 'password-reset-verify',
+    keyBy: 'email',
+  })
+  public async verifyPasswordResetOtp(
+    @Body() request: VerifyPasswordResetOtpRequest,
     @Ip() ip: string,
     @Headers('user-agent') userAgent: string,
   ): Promise<void> {
     await this.commandBus.execute(
-      new ForgotPasswordCommand(request.email, request.password, ip, userAgent),
+      new ResetPasswordCommand(
+        request.email,
+        request.otp,
+        request.newPassword,
+        request.newPasswordConfirmation,
+        ip,
+        userAgent,
+      ),
     );
   }
 
