@@ -13,6 +13,16 @@ import { MikroOrder } from './infrastructure/entities/mikro-order.entity';
 import { MikroOrderLine } from './infrastructure/entities/mikro-order-line.entity';
 import { MikroOrdersRepository } from './infrastructure/repositories/mikro-orders.repository';
 import { OrdersController } from './presentation/orders/orders.controller';
+import { UpdateOrderStatusHandler } from './application/commands/update-order-status/update-order-status.handler';
+import {
+  IUpdateOrderStatusStrategy,
+  UPDATE_ORDER_STATUS_STRATEGIES,
+} from './application/commands/update-order-status/strategies/update-order-status.strategy';
+import { ConfirmOrderStrategy } from './application/commands/update-order-status/strategies/confirm-order.strategy';
+import { DeliveryOrderStrategy } from './application/commands/update-order-status/strategies/delivery-order.strategy';
+import { CompleteOrderStrategy } from './application/commands/update-order-status/strategies/complete-order.strategy';
+import { CancelOrderStrategy } from './application/commands/update-order-status/strategies/cancel-order.strategy';
+import { UpdateOrderStatusStrategyResolver } from './application/commands/update-order-status/strategies/update-order-status.strategy-resolver';
 
 @Module({
   imports: [
@@ -29,6 +39,24 @@ import { OrdersController } from './presentation/orders/orders.controller';
     ReorderOrderHandler,
     GetOrderByIdHandler,
     GetOrdersHandler,
+    UpdateOrderStatusHandler,
+    UpdateOrderStatusStrategyResolver,
+    {
+      provide: UPDATE_ORDER_STATUS_STRATEGIES,
+      useFactory: (
+        ...strategies: IUpdateOrderStatusStrategy[]
+      ): IUpdateOrderStatusStrategy[] => strategies,
+      inject: [
+        ConfirmOrderStrategy,
+        DeliveryOrderStrategy,
+        CompleteOrderStrategy,
+        CancelOrderStrategy,
+      ],
+    },
+    ConfirmOrderStrategy,
+    DeliveryOrderStrategy,
+    CompleteOrderStrategy,
+    CancelOrderStrategy,
   ],
   exports: [ORDERS_REPOSITORY],
 })

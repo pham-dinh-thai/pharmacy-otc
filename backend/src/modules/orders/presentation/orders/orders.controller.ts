@@ -1,8 +1,10 @@
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -11,6 +13,7 @@ import {
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { ActorContext } from '../../../../shared/modules/security/actor-context.decorator';
 import { AuthGuard } from '../../../../shared/modules/security/auth.guard';
+import { PermissionsGuard } from '../../../../shared/modules/security/permissions.guard';
 import type { ActorHeaders } from '../../../../shared/types/actor-headers';
 import { CancelOrderCommand } from '../../application/commands/cancel-order/cancel-order.command';
 import { ReorderOrderCommand } from '../../application/commands/reorder-order/reorder-order.command';
@@ -19,9 +22,12 @@ import type { OrderDetailReadModel } from '../../application/queries/get-order-b
 import { GetOrdersQuery } from '../../application/queries/get-orders/get-orders.query';
 import type { OrderListPageReadModel } from '../../application/queries/get-orders/order-list-page.read-model';
 import { ListOrdersRequest } from './requests/list-orders.request';
+import { RequirePermissions } from '../../../../shared/modules/security/require-permissions.decorator';
+import { UpdateOrderStatusCommand } from '../../application/commands/update-order-status/update-order-status.command';
+import { UpdateOrderStatusRequest } from './requests/update-order-status.request';
 
 @Controller('orders')
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, PermissionsGuard)
 export class OrdersController {
   public constructor(
     private readonly commandBus: CommandBus,
@@ -69,6 +75,18 @@ export class OrdersController {
   ): Promise<{ id: string; totalItems: number }> {
     return this.commandBus.execute(
       new ReorderOrderCommand(id, headers.actorId),
+    );
+  }
+
+  @Patch(':id/status')
+  @RequirePermissions(['orders:process'])
+  public updateStatus(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() request: UpdateOrderStatusRequest,
+    @ActorContext() headers: ActorHeaders,
+  ) {
+    return this.commandBus.execute(
+      new UpdateOrderStatusCommand(id, request.status, headers),
     );
   }
 }

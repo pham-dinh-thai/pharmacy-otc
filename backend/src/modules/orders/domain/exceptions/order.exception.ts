@@ -1,4 +1,5 @@
 import { DomainException } from '../../../../shared/domain/exceptions/domain.exception';
+import { OrderStatus } from '../enums/order-status.enum';
 
 export class OrderNotFoundException extends DomainException {
   public constructor(id: string) {
@@ -27,6 +28,12 @@ export class InvalidOrderStatusException extends DomainException {
       `Order can not be ${action} from status "${currentStatus}"`,
       'ORDER_INVALID_STATUS',
     );
+  }
+}
+
+export class OrderStatusNotFound extends DomainException {
+  public constructor(status: OrderStatus) {
+    super(`Order status "${status}" not found`, 'ORDER_NOT_FOUND');
   }
 }
 
