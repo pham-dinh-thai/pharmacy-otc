@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Logger,
   Param,
@@ -28,9 +29,17 @@ import { CreateEmployeeCommand } from '../../application/commands/create-employe
 import { UpdateEmployeeCommand } from '../../application/commands/update-employee/update-employee.command';
 import { UpdateEmployeeResponse } from '../../application/commands/update-employee/update-employee.response';
 import { UpdateEmployeeStatusCommand } from '../../application/commands/update-employee-status/update-employee-status.command';
+import { AssignRoleToEmployeeCommand } from '../../application/commands/assign-role-to-employee/assign-role-to-employee.command';
+import { RemoveRoleFromEmployeeCommand } from '../../application/commands/remove-role-from-employee/remove-role-from-employee.command';
+import { GetEmployeeRoleOptionsQuery } from '../../application/queries/get-employee-role-options/get-employee-role-options.query';
+import { EmployeeRoleOptionReadModel } from '../../application/queries/get-employee-role-options/employee-role-option.read-model';
+import { GetActorPermissionsQuery } from '../../../authorization/application/queries/get-actor-permissions/get-actor-permissions.query';
+import { GetActorPermissionsReadModel } from '../../../authorization/application/queries/get-actor-permissions/get-actor-permissions.read-model';
+import { permissionMatches } from '../../../authorization/domain/permission/permission-catalog';
 import { CreateEmployeeRequest } from './requests/create-employee.request';
 import { UpdateEmployeeRequest } from './requests/update-employee.request';
 import { UpdateEmployeeStatusRequest } from './requests/update-employee-status.request';
+import { AssignRoleToEmployeeRequest } from './requests/assign-role-to-employee.request';
 import { ListEmployeesRequest } from './requests/list-employees.request';
 
 @Controller('employees')
@@ -66,6 +75,16 @@ export class EmployeesController {
     );
   }
 
+  @Get('roles')
+  @RequirePermissions([
+    'employees:read',
+    'employees:create',
+    'employees:update',
+  ])
+  public findRoleOptions(): Promise<EmployeeRoleOptionReadModel[]> {
+    return this.queryBus.execute(new GetEmployeeRoleOptionsQuery());
+  }
+
   @Get(':id')
   @RequirePermissions(['employees:read'])
   public findOne(
@@ -76,11 +95,17 @@ export class EmployeesController {
 
   @Post()
   @RequirePermissions(['employees:create'])
-  public create(
+  public async create(
     @Body() request: CreateEmployeeRequest,
     @ActorContext() headers: ActorHeaders,
   ): Promise<{ id: string }> {
-    const response = this.commandBus.execute(
+    const roleIds = request.roleIds ?? [];
+
+    if (roleIds.length > 0) {
+      await this.assertCanAssignRoles(headers);
+    }
+
+    const response = await this.commandBus.execute(
       new CreateEmployeeCommand(
         request.firstName,
         request.lastName,
@@ -88,6 +113,7 @@ export class EmployeesController {
         request.password,
         request.departmentId,
         request.position ?? null,
+        roleIds,
         headers,
       ),
     );
@@ -135,6 +161,38 @@ export class EmployeesController {
     return response;
   }
 
+  @Post(':id/roles')
+  @RequirePermissions(['users:update'])
+  public assignRole(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() request: AssignRoleToEmployeeRequest,
+    @ActorContext() headers: ActorHeaders,
+  ): Promise<{ id: string; userId: string; roleIds: string[] }> {
+    const response = this.commandBus.execute(
+      new AssignRoleToEmployeeCommand(id, request.roleId, headers),
+    );
+
+    this.logger.log(`Role ${request.roleId} assigned to employee ${id}`);
+
+    return response;
+  }
+
+  @Delete(':id/roles/:roleId')
+  @RequirePermissions(['users:update'])
+  public removeRole(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Param('roleId', new ParseUUIDPipe({ version: '4' })) roleId: string,
+    @ActorContext() headers: ActorHeaders,
+  ): Promise<{ id: string; userId: string; roleIds: string[] }> {
+    const response = this.commandBus.execute(
+      new RemoveRoleFromEmployeeCommand(id, roleId, headers),
+    );
+
+    this.logger.log(`Role ${roleId} removed from employee ${id}`);
+
+    return response;
+  }
+
   @Delete(':id')
   @RequirePermissions(['employees:delete'])
   public resign(
@@ -148,5 +206,29 @@ export class EmployeesController {
     this.logger.log(`Employee ${id} resigned`);
 
     return response;
+  }
+
+  /**
+   * Creating an employee also creates its login account. Initial roles are an
+   * authorization concern, so they require `users:update` in addition to
+   * `employees:create` instead of trusting the caller's employee permission.
+   */
+  private async assertCanAssignRoles(headers: ActorHeaders): Promise<void> {
+    const actor = await this.queryBus.execute<
+      GetActorPermissionsQuery,
+      GetActorPermissionsReadModel
+    >(new GetActorPermissionsQuery(headers.actorId));
+
+    const allowed =
+      actor.isSuperAdmin ||
+      actor.permissions.some((permission) =>
+        permissionMatches(permission, 'users', 'update'),
+      );
+
+    if (!allowed) {
+      throw new ForbiddenException(
+        'Insufficient permissions to assign roles to an employee',
+      );
+    }
   }
 }

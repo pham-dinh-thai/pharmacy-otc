@@ -16,7 +16,7 @@
 |---|---|---|
 | Authentication | ✅ | Đăng ký/đăng nhập/refresh/logout, đổi mật khẩu và reset qua OTP |
 | Authorization (RBAC) | ✅ | Role, permission, super admin |
-| Users | 🟡 | Tạo, đổi email, gán/bỏ role; thiếu list/detail, vô hiệu hoá |
+| Users | 🟡 | Tạo kèm account, đổi email, gán/bỏ role qua nhân viên; thiếu list/detail, xoá khách hàng chưa vô hiệu hoá account |
 | Customers | 🟡 | Tự tạo khi đăng ký; thiếu hồ sơ/địa chỉ/API |
 | Products | ✅ | Tạo/sửa/xoá mềm/khôi phục; SKU, đơn vị, mô tả, ảnh, cảnh báo; N-N với danh mục. Hạn dùng nằm ở lô/phiếu nhập |
 | Categories | ✅ | Tạo/sửa/xoá mềm/khôi phục, slug tự sinh, liên kết N-N với sản phẩm |
@@ -90,20 +90,26 @@ tiết: [password-reset.md](password-reset.md).
 
 | Mã | Yêu cầu | Trạng thái |
 |---|---|---|
-| FR-USER-01 | Quản trị tạo người dùng nội bộ (họ tên, email) | ✅ |
+| FR-USER-01 | Quản trị tạo người dùng nội bộ (họ tên, email) | ✅ `POST /users`; tạo nhân viên qua `POST /employees` |
 | FR-USER-02 | Đổi email người dùng | ✅ |
-| FR-USER-03 | Gán role cho người dùng | ✅ |
-| FR-USER-04 | Bỏ role khỏi người dùng | ✅ |
-| FR-USER-05 | Danh sách/chi tiết người dùng | ⬜ (có permission `users:read`) |
-| FR-USER-06 | Vô hiệu hoá/xoá người dùng | ⬜ |
-| FR-USER-07 | Cấp tài khoản/mật khẩu ban đầu hoặc lời mời | ⬜ |
+| FR-USER-03 | Gán role cho người dùng | ✅ `POST /employees/:id/roles` (employee-centric) và `POST /users/:id/roles` |
+| FR-USER-04 | Bỏ role khỏi người dùng | ✅ `DELETE /employees/:id/roles/:roleId` và `DELETE /users/:id/roles/:roleId` |
+| FR-USER-05 | Danh sách/chi tiết người dùng | ⬜ (có permission `users:read`; hồ sơ hiển thị qua nhân viên) |
+| FR-USER-06 | Vô hiệu hoá/xoá người dùng | 🟡 nghỉ việc nhân viên vô hiệu hoá tài khoản; xoá khách hàng chưa vô hiệu hoá tài khoản |
+| FR-USER-07 | Cấp tài khoản/mật khẩu ban đầu hoặc lời mời | ✅ tạo nhân viên/khách hàng tạo kèm account, mật khẩu ban đầu và `mustChangePassword`; `POST /users` thô vẫn chỉ tạo user |
 | FR-HR-01 | Phân trang và lọc danh sách phòng ban (tên, trạng thái xoá mềm), chọn 10/20/50 bản ghi mỗi trang | ✅ |
 | FR-HR-02 | Phân trang và lọc danh sách nhân viên (tên/email, phòng ban, chức danh, trạng thái), chọn 10/20/50 bản ghi mỗi trang | ✅ |
 
 **Lọc danh sách HR:** `deleted=all|false|true` với mặc định `all` để vẫn thấy bản ghi đã vô hiệu hoá và nút khôi phục. Nhân viên nhận thêm `departmentId`, `position`, `status`; role nhận thêm `isSuperAdmin=all|true|false`. Mọi filter được giữ cùng `page`/`limit` trên link phân trang và `returnTo` sau thao tác.
 
-**Ghi chú:** người dùng do quản trị tạo hiện **chưa có account/mật khẩu**, nên
-chưa đăng nhập được. Cần bổ sung luồng mời/đặt mật khẩu.
+**Ghi chú:** `POST /users` chỉ tạo user thô, chưa có account/mật khẩu. Luồng
+được dùng thực tế là `POST /employees` hoặc tạo khách hàng: tạo user, account
+với mật khẩu ban đầu và `mustChangePassword = true`. Vai trò ban đầu của nhân
+viên được truyền qua `roleIds`; thay đổi sau đó dùng endpoint riêng
+`POST /employees/:id/roles` / `DELETE /employees/:id/roles/:roleId`, không gộp
+vào `PATCH /employees/:id`. Gán role (kể cả role ban đầu) yêu cầu thêm quyền
+`users:update`; danh sách role để chọn lấy từ `GET /employees/roles` và chỉ
+gồm role chưa bị xoá mềm.
 
 ## 6. Customers
 

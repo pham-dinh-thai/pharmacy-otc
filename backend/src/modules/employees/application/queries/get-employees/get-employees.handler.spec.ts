@@ -22,6 +22,7 @@ const readModel = (): EmployeeReadModel =>
     'Nguyen',
     'Van A',
     'nguyen@example.com',
+    [],
     DEPARTMENT_ID,
     'Pharmacy',
     null,

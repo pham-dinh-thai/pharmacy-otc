@@ -30,7 +30,7 @@ Hệ thống bán thuốc không kê đơn (OTC) — đồ án demo backend vớ
 | `authentication` | ✅ | Đăng ký, đăng nhập, refresh, logout, đổi mật khẩu và reset qua OTP |
 | `notifications` | ✅ | Gửi email qua Resend và lưu lịch sử thông báo |
 | `authorization` | ✅ | RBAC: role, permission, super admin |
-| `users` | 🟡 | Tạo, đổi email, gán/bỏ role; chưa có list/detail |
+| `users` | 🟡 | Tạo nhân viên kèm account/role, đổi email, gán/bỏ role; chưa có list/detail |
 | `customers` | 🟡 | Tự tạo khi đăng ký; chưa có hồ sơ/địa chỉ/API |
 | `products` | 🟡 | Tạo/list cơ bản; chưa có SKU, category, đơn vị, mô tả, ảnh |
 | `suppliers` | ✅ | Tạo/list/sửa/ngưng/kích hoạt |

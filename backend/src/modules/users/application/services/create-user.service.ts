@@ -10,6 +10,7 @@ export type CreateUserInput = {
   firstName: string;
   lastName: string;
   email: string;
+  roleIds?: string[];
 };
 
 /**
@@ -28,7 +29,12 @@ export class CreateUserService {
       throw new UserEmailAlreadyExistsException(input.email);
     }
 
-    const user = User.create(input);
+    const user = User.create({
+      firstName: input.firstName,
+      lastName: input.lastName,
+      email: input.email,
+      roleIds: input.roleIds,
+    });
 
     await this.usersRepository.create(user);
 

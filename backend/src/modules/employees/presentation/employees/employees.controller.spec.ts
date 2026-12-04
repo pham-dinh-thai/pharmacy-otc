@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals';
+import { ForbiddenException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { AuthGuard } from '../../../../shared/modules/security/auth.guard';
@@ -11,15 +12,20 @@ import { GetEmployeesQuery } from '../../application/queries/get-employees/get-e
 import { ListEmployeesRequest } from './requests/list-employees.request';
 import { GetEmployeeQuery } from '../../application/queries/get-employee/get-employee.query';
 import { GetEmployeeDepartmentsQuery } from '../../application/queries/get-employee-departments/get-employee-departments.query';
+import { GetEmployeeRoleOptionsQuery } from '../../application/queries/get-employee-role-options/get-employee-role-options.query';
+import { AssignRoleToEmployeeCommand } from '../../application/commands/assign-role-to-employee/assign-role-to-employee.command';
+import { RemoveRoleFromEmployeeCommand } from '../../application/commands/remove-role-from-employee/remove-role-from-employee.command';
 import { CreateEmployeeRequest } from './requests/create-employee.request';
 import { UpdateEmployeeRequest } from './requests/update-employee.request';
 import { UpdateEmployeeStatusRequest } from './requests/update-employee-status.request';
+import { AssignRoleToEmployeeRequest } from './requests/assign-role-to-employee.request';
 import { EmployeeStatus } from '../../domain/enums/employee-status.enum';
 import { EmployeePosition } from '../../domain/enums/employee-position.enum';
 import { type ActorHeaders } from '../../../../shared/types/actor-headers';
 
 const EMPLOYEE_ID = '4e770b20-0ab6-494a-9bfd-e475e07c7a17';
 const DEPARTMENT_ID = 'b3d7f2a8-7a0e-4f1c-9c1a-4d3f5e6a7b8c';
+const ROLE_ID = '1c2e9d5b-2c3a-4d6e-9f8a-0b1c2d3e4f50';
 
 const headers: ActorHeaders = {
   actorId: '7d0d2c55-9a9d-4c7d-9f6a-3f7f5a1b2c3d',
@@ -38,7 +44,9 @@ describe('EmployeesController', () => {
     executeCommand = jest.fn(() =>
       Promise.resolve({ id: EMPLOYEE_ID, status: EmployeeStatus.RESIGNED }),
     );
-    executeQuery = jest.fn(() => Promise.resolve([]));
+    executeQuery = jest.fn(() =>
+      Promise.resolve({ isSuperAdmin: false, permissions: ['users:update'] }),
+    );
 
     const module = await Test.createTestingModule({
       controllers: [EmployeesController],
@@ -68,6 +76,7 @@ describe('EmployeesController', () => {
     listRequest.status = EmployeeStatus.WORKING;
 
     await controller.findDepartments();
+    await controller.findRoleOptions();
     await controller.findAll(listRequest);
     await controller.findOne(EMPLOYEE_ID);
 
@@ -77,6 +86,10 @@ describe('EmployeesController', () => {
     );
     expect(executeQuery).toHaveBeenNthCalledWith(
       2,
+      new GetEmployeeRoleOptionsQuery(),
+    );
+    expect(executeQuery).toHaveBeenNthCalledWith(
+      3,
       new GetEmployeesQuery({
         page: 3,
         limit: 10,
@@ -85,7 +98,7 @@ describe('EmployeesController', () => {
       }),
     );
     expect(executeQuery).toHaveBeenNthCalledWith(
-      3,
+      4,
       new GetEmployeeQuery(EMPLOYEE_ID),
     );
   });
@@ -98,6 +111,7 @@ describe('EmployeesController', () => {
     request.password = 'secret123';
     request.departmentId = DEPARTMENT_ID;
     request.position = EmployeePosition.PHARMACIST;
+    request.roleIds = [ROLE_ID];
 
     await controller.create(request, headers);
 
@@ -109,9 +123,31 @@ describe('EmployeesController', () => {
         'secret123',
         DEPARTMENT_ID,
         EmployeePosition.PHARMACIST,
+        [ROLE_ID],
         headers,
       ),
     );
+  });
+
+  it('rejects initial roles when the actor cannot update users', async () => {
+    executeQuery.mockResolvedValueOnce({
+      isSuperAdmin: false,
+      permissions: ['employees:create'],
+    });
+
+    const request = new CreateEmployeeRequest();
+    request.firstName = 'Minh';
+    request.lastName = 'Tran';
+    request.email = 'minh@example.com';
+    request.password = 'secret123';
+    request.departmentId = DEPARTMENT_ID;
+    request.roleIds = [ROLE_ID];
+
+    await expect(controller.create(request, headers)).rejects.toThrow(
+      ForbiddenException,
+    );
+
+    expect(executeCommand).not.toHaveBeenCalled();
   });
 
   it('dispatches UpdateEmployeeCommand on update', async () => {
@@ -154,6 +190,23 @@ describe('EmployeesController', () => {
       id: EMPLOYEE_ID,
       status: EmployeeStatus.RESIGNED,
     });
+  });
+
+  it('dispatches assign-role-to-employee and remove-role-from-employee commands', async () => {
+    const request = new AssignRoleToEmployeeRequest();
+    request.roleId = ROLE_ID;
+
+    await controller.assignRole(EMPLOYEE_ID, request, headers);
+    await controller.removeRole(EMPLOYEE_ID, ROLE_ID, headers);
+
+    expect(executeCommand).toHaveBeenNthCalledWith(
+      1,
+      new AssignRoleToEmployeeCommand(EMPLOYEE_ID, ROLE_ID, headers),
+    );
+    expect(executeCommand).toHaveBeenNthCalledWith(
+      2,
+      new RemoveRoleFromEmployeeCommand(EMPLOYEE_ID, ROLE_ID, headers),
+    );
   });
 
   it('dispatches a resignation command on delete', async () => {

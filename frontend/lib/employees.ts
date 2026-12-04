@@ -20,6 +20,7 @@ export type Employee = {
   firstName: string;
   lastName: string;
   email: string;
+  roleIds: string[];
   departmentId: string;
   departmentName: string;
   position: EmployeePosition | null;
@@ -39,6 +40,12 @@ export type EmployeePage = {
 export type EmployeeDepartmentOption = {
   id: string;
   name: string;
+};
+
+export type EmployeeRoleOption = {
+  id: string;
+  name: string;
+  isSuperAdmin: boolean;
 };
 
 export const EMPLOYEE_STATUS_LABELS: Record<EmployeeStatus, string> = {

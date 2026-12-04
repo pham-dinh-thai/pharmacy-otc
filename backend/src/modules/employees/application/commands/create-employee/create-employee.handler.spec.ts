@@ -16,6 +16,8 @@ import {
   type IUnitOfWork,
 } from '../../../../../shared/modules/unit-of-work/unit-of-work';
 import { AssignableDepartmentValidator } from '../../services/assignable-department.validator';
+import { AssignableRolesValidator } from '../../services/assignable-roles.validator';
+import { RoleDisabledException } from '../../../../authorization/domain/exceptions/role.exceptions';
 import { RecordAuditLogCommand } from '../../../../audit-logs/application/commands/record-audit-log/record-audit-log.command';
 import { EntityType } from '../../../../audit-logs/domain/enums/entity-type.enum';
 import { EmployeeStatus } from '../../../domain/enums/employee-status.enum';
@@ -49,6 +51,7 @@ describe('CreateEmployeeHandler', () => {
   let createEmployee: jest.Mock<(employee: Employee) => Promise<Employee>>;
   let execute: jest.Mock<(command: unknown) => Promise<unknown>>;
   let validateDepartment: jest.Mock<(id: string) => Promise<void>>;
+  let validateRoles: jest.Mock<(roleIds: string[]) => Promise<string[]>>;
 
   beforeEach(async () => {
     const user = makeUser();
@@ -58,6 +61,7 @@ describe('CreateEmployeeHandler', () => {
     createEmployee = jest.fn((employee) => Promise.resolve(employee));
     execute = jest.fn(() => Promise.resolve({ id: 'audit-id' }));
     validateDepartment = jest.fn(() => Promise.resolve());
+    validateRoles = jest.fn((roleIds) => Promise.resolve(roleIds));
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -87,6 +91,10 @@ describe('CreateEmployeeHandler', () => {
           provide: AssignableDepartmentValidator,
           useValue: { validate: validateDepartment },
         },
+        {
+          provide: AssignableRolesValidator,
+          useValue: { validate: validateRoles },
+        },
         CreateEmployeeHandler,
       ],
     }).compile();
@@ -101,6 +109,7 @@ describe('CreateEmployeeHandler', () => {
     'secret123',
     DEPARTMENT_ID,
     null,
+    [],
     headers,
   );
 
@@ -108,10 +117,12 @@ describe('CreateEmployeeHandler', () => {
     const result = await handler.execute(command);
 
     expect(validateDepartment).toHaveBeenCalledWith(DEPARTMENT_ID);
+    expect(validateRoles).toHaveBeenCalledWith([]);
     expect(createUser).toHaveBeenCalledWith({
       firstName: 'Minh',
       lastName: 'Tran',
       email: 'minh@example.com',
+      roleIds: [],
     });
 
     const account = createAccount.mock.calls[0][0];
@@ -197,11 +208,62 @@ describe('CreateEmployeeHandler', () => {
           'short',
           DEPARTMENT_ID,
           null,
+          [],
           headers,
         ),
       ),
     ).rejects.toThrow(InvalidPasswordException);
 
+    expect(createEmployee).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it('validates and forwards initial roles when creating the user', async () => {
+    const roleId = '1c2e9d5b-2c3a-4d6e-9f8a-0b1c2d3e4f50';
+    validateRoles.mockResolvedValueOnce([roleId]);
+
+    await handler.execute(
+      new CreateEmployeeCommand(
+        'Minh',
+        'Tran',
+        'minh@example.com',
+        'secret123',
+        DEPARTMENT_ID,
+        null,
+        [roleId],
+        headers,
+      ),
+    );
+
+    expect(validateRoles).toHaveBeenCalledWith([roleId]);
+    expect(createUser).toHaveBeenCalledWith({
+      firstName: 'Minh',
+      lastName: 'Tran',
+      email: 'minh@example.com',
+      roleIds: [roleId],
+    });
+  });
+
+  it('does not create anything when an initial role is disabled', async () => {
+    validateRoles.mockRejectedValueOnce(new RoleDisabledException());
+
+    await expect(
+      handler.execute(
+        new CreateEmployeeCommand(
+          'Minh',
+          'Tran',
+          'minh@example.com',
+          'secret123',
+          DEPARTMENT_ID,
+          null,
+          ['1c2e9d5b-2c3a-4d6e-9f8a-0b1c2d3e4f50'],
+          headers,
+        ),
+      ),
+    ).rejects.toThrow(RoleDisabledException);
+
+    expect(createUser).not.toHaveBeenCalled();
+    expect(createAccount).not.toHaveBeenCalled();
     expect(createEmployee).not.toHaveBeenCalled();
     expect(execute).not.toHaveBeenCalled();
   });

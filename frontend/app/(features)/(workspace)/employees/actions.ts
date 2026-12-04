@@ -81,6 +81,14 @@ export async function createEmployee(formData: FormData) {
   const positionRaw = formData.get('position');
   const position =
     positionRaw === null ? null : trimmed(positionRaw) || null;
+  const roleIds = [
+    ...new Set(
+      formData
+        .getAll('roleIds')
+        .map((value) => String(value).trim())
+        .filter(Boolean),
+    ),
+  ];
 
   if (!firstName || !lastName || !email || !password || !departmentId) {
     redirect(`${CREATE_PATH}?error=missing`);
@@ -102,6 +110,7 @@ export async function createEmployee(formData: FormData) {
         password,
         departmentId,
         position,
+        roleIds,
       }),
     });
   } catch {
@@ -207,6 +216,70 @@ export async function changeEmployeeStatus(formData: FormData) {
   revalidatePath(LIST_PATH);
   revalidatePath(employeePath(id));
   redirect(withQuery(back, { updated: 'status' }));
+}
+
+/** Gán một vai trò cho tài khoản của nhân viên. */
+export async function assignEmployeeRole(formData: FormData) {
+  const id = trimmed(formData.get('employeeId'));
+  const back = returnPath(formData.get('returnTo'));
+  const roleId = trimmed(formData.get('roleId'));
+
+  await requirePermission('users:update', back);
+
+  if (!id || !roleId) redirect(withQuery(back, { error: 'missing' }));
+
+  let res: Response;
+  try {
+    res = await authFetch(`/employees/${id}/roles`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ roleId }),
+    });
+  } catch {
+    redirect(withQuery(back, { error: 'server' }));
+  }
+
+  if (res.status === 401) redirect(`/login?next=${encodeURIComponent(back)}`);
+  if (res.status === 403) redirect(withQuery(back, { error: 'forbidden' }));
+  if (res.status === 404) redirect(withQuery(back, { error: 'roleMissing' }));
+  if (res.status === 409) redirect(withQuery(back, { error: 'roleDisabled' }));
+  if (res.status === 400 || res.status === 422) {
+    redirect(withQuery(back, { error: 'invalid' }));
+  }
+  if (!res.ok) redirect(withQuery(back, { error: 'server' }));
+
+  revalidatePath(LIST_PATH);
+  revalidatePath(employeePath(id));
+  redirect(withQuery(back, { updated: 'roleAssigned' }));
+}
+
+/** Bỏ một vai trò khỏi tài khoản của nhân viên. */
+export async function removeEmployeeRole(formData: FormData) {
+  const id = trimmed(formData.get('employeeId'));
+  const back = returnPath(formData.get('returnTo'));
+  const roleId = trimmed(formData.get('roleId'));
+
+  await requirePermission('users:update', back);
+
+  if (!id || !roleId) redirect(withQuery(back, { error: 'missing' }));
+
+  let res: Response;
+  try {
+    res = await authFetch(`/employees/${id}/roles/${roleId}`, {
+      method: 'DELETE',
+    });
+  } catch {
+    redirect(withQuery(back, { error: 'server' }));
+  }
+
+  if (res.status === 401) redirect(`/login?next=${encodeURIComponent(back)}`);
+  if (res.status === 403) redirect(withQuery(back, { error: 'forbidden' }));
+  if (res.status === 404) redirect(withQuery(back, { error: 'roleMissing' }));
+  if (!res.ok) redirect(withQuery(back, { error: 'server' }));
+
+  revalidatePath(LIST_PATH);
+  revalidatePath(employeePath(id));
+  redirect(withQuery(back, { updated: 'roleRemoved' }));
 }
 
 /** Nghỉ việc = cập nhật status RESIGNED, không xoá bản ghi nhân viên. */

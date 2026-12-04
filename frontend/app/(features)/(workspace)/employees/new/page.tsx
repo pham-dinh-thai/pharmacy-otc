@@ -9,6 +9,7 @@ import { authFetch } from '@/lib/auth';
 import {
   EMPLOYEE_POSITIONS,
   type EmployeeDepartmentOption,
+  type EmployeeRoleOption,
 } from '@/lib/employees';
 import { createEmployee } from '../actions';
 
@@ -36,16 +37,22 @@ async function NewEmployeeForm({
     redirect('/employees');
   }
 
-  const [res, query] = await Promise.all([
+  const [res, rolesRes, query] = await Promise.all([
     authFetch('/employees/departments'),
+    authFetch('/employees/roles'),
     searchParams,
   ]);
 
-  if (res.status === 401) redirect('/login?next=/employees/new');
+  if (res.status === 401 || rolesRes.status === 401) {
+    redirect('/login?next=/employees/new');
+  }
   if (res.status === 403) redirect('/employees?error=forbidden');
   if (!res.ok) throw new Error(`Failed to fetch departments: ${res.status}`);
 
   const departments: EmployeeDepartmentOption[] = await res.json();
+  const roles: EmployeeRoleOption[] = rolesRes.ok ? await rolesRes.json() : [];
+  const canManageRoles =
+    user.isSuperAdmin || hasPermission(user, 'users:update');
 
   return (
     <WorkspacePage
@@ -198,6 +205,41 @@ async function NewEmployeeForm({
               </select>
             </div>
           </div>
+
+          {canManageRoles && roles.length > 0 && (
+            <fieldset>
+              <legend className="mb-1.5 block text-[13px] font-medium text-muted">
+                Vai trò ban đầu
+              </legend>
+              <p className="mb-3 text-[12px] leading-5 text-muted">
+                Có thể để trống và gán sau. Chỉ người có quyền cập nhật người
+                dùng mới thay đổi được vai trò.
+              </p>
+              <div className="grid gap-2 border border-rule px-3 py-3 sm:grid-cols-2">
+                {roles.map((role) => (
+                  <label
+                    key={role.id}
+                    className="flex items-start gap-2 text-[13px] leading-5"
+                  >
+                    <input
+                      type="checkbox"
+                      name="roleIds"
+                      value={role.id}
+                      className="mt-0.5 h-4 w-4 accent-accent"
+                    />
+                    <span>
+                      {role.name}
+                      {role.isSuperAdmin && (
+                        <span className="ml-1.5 font-mono text-[10px] uppercase tracking-wide text-amber-700">
+                          Super Admin
+                        </span>
+                      )}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
 
           <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-6">
             <button

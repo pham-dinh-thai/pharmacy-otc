@@ -11,9 +11,12 @@ import {
   MANAGEABLE_EMPLOYEE_STATUSES,
   type Employee,
   type EmployeeDepartmentOption,
+  type EmployeeRoleOption,
 } from '@/lib/employees';
 import {
+  assignEmployeeRole,
   changeEmployeeStatus,
+  removeEmployeeRole,
   resignEmployee,
   updateEmployee,
 } from '../actions';
@@ -25,6 +28,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   conflict: 'Email đã được sử dụng hoặc phòng ban không còn hoạt động.',
   department: 'Phòng ban không tồn tại hoặc không còn hoạt động.',
   alreadyResigned: 'Nhân viên này đã nghỉ việc.',
+  roleMissing: 'Không tìm thấy nhân viên hoặc vai trò.',
+  roleDisabled: 'Vai trò đã bị vô hiệu hoá, không thể gán.',
   server: 'Không lưu được thay đổi. Kiểm tra kết nối rồi thử lại.',
 };
 
@@ -32,6 +37,8 @@ const UPDATED_MESSAGES: Record<string, string> = {
   saved: 'Đã cập nhật hồ sơ nhân viên.',
   status: 'Đã cập nhật trạng thái nhân viên.',
   resigned: 'Đã ghi nhận nghỉ việc.',
+  roleAssigned: 'Đã gán vai trò cho nhân viên.',
+  roleRemoved: 'Đã bỏ vai trò khỏi nhân viên.',
 };
 
 const INPUT_CLASS =
@@ -60,13 +67,21 @@ async function EmployeeDetail({
     redirect('/dashboard');
   }
 
-  const [res, optionsRes, query] = await Promise.all([
+  const canUpdate =
+    user.isSuperAdmin || hasPermission(user, 'employees:update');
+  const canDelete =
+    user.isSuperAdmin || hasPermission(user, 'employees:delete');
+  const canManageRoles =
+    user.isSuperAdmin || hasPermission(user, 'users:update');
+
+  const [res, optionsRes, rolesRes, query] = await Promise.all([
     authFetch(`/employees/${id}`),
     authFetch('/employees/departments'),
+    canManageRoles ? authFetch('/employees/roles') : Promise.resolve(null),
     searchParams,
   ]);
 
-  if (res.status === 401 || optionsRes.status === 401) {
+  if (res.status === 401 || optionsRes.status === 401 || rolesRes?.status === 401) {
     redirect(`/login?next=${next}`);
   }
   if (res.status === 403 || optionsRes.status === 403) redirect('/dashboard');
@@ -75,17 +90,24 @@ async function EmployeeDetail({
   if (!optionsRes.ok) {
     throw new Error(`Failed to fetch departments: ${optionsRes.status}`);
   }
+  if (rolesRes && !rolesRes.ok) {
+    throw new Error(`Failed to fetch roles: ${rolesRes.status}`);
+  }
 
   const employee: Employee = await res.json();
   const departments: EmployeeDepartmentOption[] = await optionsRes.json();
+  const roleOptions: EmployeeRoleOption[] = rolesRes
+    ? await rolesRes.json()
+    : [];
   const currentDepartmentActive = departments.some(
     (department) => department.id === employee.departmentId,
   );
-
-  const canUpdate =
-    user.isSuperAdmin || hasPermission(user, 'employees:update');
-  const canDelete =
-    user.isSuperAdmin || hasPermission(user, 'employees:delete');
+  const roleNameById = new Map(
+    roleOptions.map((role) => [role.id, role.name]),
+  );
+  const assignableRoles = roleOptions.filter(
+    (role) => !employee.roleIds.includes(role.id),
+  );
 
   const errorMessage = query.error
     ? (ERROR_MESSAGES[query.error] ?? ERROR_MESSAGES.server)
@@ -148,6 +170,97 @@ async function EmployeeDetail({
           </div>
         </dl>
       </section>
+
+      {canManageRoles && (
+        <section className="mt-10 max-w-[860px]">
+          <h2 className="border-b border-rule pb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
+            Vai trò tài khoản
+          </h2>
+
+          <p className="mt-3 max-w-[62ch] text-[13px] leading-6 text-muted">
+            Vai trò quyết định quyền truy cập của tài khoản đăng nhập. Thay đổi
+            có hiệu lực ở lần kiểm tra quyền kế tiếp.
+          </p>
+
+          {employee.roleIds.length === 0 ? (
+            <p className="mt-4 border-l-2 border-rule bg-paper px-3 py-2 text-[13px] leading-6 text-muted">
+              Tài khoản chưa được gán vai trò nào.
+            </p>
+          ) : (
+            <ul className="mt-4 divide-y divide-rule border-y border-rule">
+              {employee.roleIds.map((roleId) => (
+                <li
+                  key={roleId}
+                  className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-[13px]"
+                >
+                  <span>
+                    {roleNameById.get(roleId) ?? 'Vai trò đã xoá'}
+                    <span className="ml-2 font-mono text-[10px] text-muted">
+                      {roleId}
+                    </span>
+                  </span>
+                  <form action={removeEmployeeRole}>
+                    <input
+                      type="hidden"
+                      name="employeeId"
+                      value={employee.id}
+                    />
+                    <input type="hidden" name="returnTo" value={next} />
+                    <input type="hidden" name="roleId" value={roleId} />
+                    <button
+                      type="submit"
+                      className="border border-red-600 px-3 py-1.5 text-[12px] font-semibold text-red-700 transition-colors hover:bg-red-600 hover:text-paper"
+                    >
+                      Bỏ vai trò
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {assignableRoles.length > 0 && (
+            <form
+              action={assignEmployeeRole}
+              className="mt-5 flex flex-wrap items-end gap-3"
+            >
+              <input type="hidden" name="employeeId" value={employee.id} />
+              <input type="hidden" name="returnTo" value={next} />
+              <div className="min-w-[240px] flex-1">
+                <label
+                  htmlFor="roleId"
+                  className="mb-1.5 block text-[13px] font-medium text-muted"
+                >
+                  Gán vai trò
+                </label>
+                <select
+                  id="roleId"
+                  name="roleId"
+                  required
+                  defaultValue=""
+                  className={INPUT_CLASS}
+                >
+                  <option value="" disabled>
+                    Chọn vai trò
+                  </option>
+                  {assignableRoles.map((role) => (
+                    <option key={role.id} value={role.id}>
+                      {role.name}
+                      {role.isSuperAdmin ? ' (Super Admin)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="submit"
+                className="border border-accent px-5 py-2.5 text-[13px] font-semibold text-accent transition-colors hover:bg-accent hover:text-paper"
+              >
+                Gán vai trò
+              </button>
+            </form>
+          )}
+        </section>
+      )}
 
       {canUpdate && (
         <section className="mt-10 max-w-[860px]">
