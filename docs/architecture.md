@@ -180,6 +180,7 @@ Action đang được ghi audit (truyền vào `recordAuditProps`):
 ```
 role.created, permission.granted, role.renamed, permission.revoked,
 role.super_admin_set, account.signed_up, account.signed_in,
+account.deactivated, account.reactivated,
 change_password (reason = password_reset),
 user.created, user.email_changed, user.role_assigned, user.role_removed,
 product.created, supplier.created/updated/activated/deactivated,

@@ -11,6 +11,7 @@ import {
 import { IUnitOfWork } from '../../../../../shared/modules/unit-of-work/unit-of-work';
 import { RecordAuditLogCommand } from '../../../../audit-logs/application/commands/record-audit-log/record-audit-log.command';
 import { EntityType } from '../../../../audit-logs/domain/enums/entity-type.enum';
+import { DeactivateUserCommand } from '../../../../users/application/commands/deactivate-user/deactivate-user.command';
 
 const headers = {
   actorId: '7d0d2c55-9a9d-4c7d-9f6a-3f7f5a1b2c3d',
@@ -67,9 +68,13 @@ describe('DeleteCustomerHandler', () => {
     expect(customer.isDeleted()).toBe(true);
     expect(result.id).toBe(customer.getId());
 
-    expect(execute).toHaveBeenCalledTimes(1);
+    expect(execute).toHaveBeenCalledTimes(2);
+    expect(execute).toHaveBeenNthCalledWith(
+      1,
+      new DeactivateUserCommand('user-id', headers),
+    );
 
-    const auditCommand = execute.mock.calls[0][0];
+    const auditCommand = execute.mock.calls[1][0];
 
     expect(auditCommand).toBeInstanceOf(RecordAuditLogCommand);
     expect((auditCommand as RecordAuditLogCommand).props).toMatchObject({

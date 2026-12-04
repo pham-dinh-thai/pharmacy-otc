@@ -20,6 +20,7 @@ import { RecordAuditLogCommand } from '../../../../audit-logs/application/comman
 import { recordAuditProps } from '../../../../audit-logs/application/record-audit-log-props';
 import { EntityType } from '../../../../audit-logs/domain/enums/entity-type.enum';
 import { AssignableDepartmentValidator } from '../../services/assignable-department.validator';
+import { AssignableRolesValidator } from '../../services/assignable-roles.validator';
 
 @CommandHandler(CreateEmployeeCommand)
 export class CreateEmployeeHandler implements ICommandHandler<CreateEmployeeCommand> {
@@ -37,6 +38,8 @@ export class CreateEmployeeHandler implements ICommandHandler<CreateEmployeeComm
 
     private readonly departmentValidator: AssignableDepartmentValidator,
 
+    private readonly rolesValidator: AssignableRolesValidator,
+
     private readonly commandBus: CommandBus,
   ) {}
 
@@ -46,10 +49,13 @@ export class CreateEmployeeHandler implements ICommandHandler<CreateEmployeeComm
     return this.unitOfWork.run(async () => {
       await this.departmentValidator.validate(command.departmentId);
 
+      const roleIds = await this.rolesValidator.validate(command.roleIds);
+
       const user = await this.createUserService.create({
         firstName: command.firstName,
         lastName: command.lastName,
         email: command.email,
+        roleIds,
       });
 
       const account = await Account.create({

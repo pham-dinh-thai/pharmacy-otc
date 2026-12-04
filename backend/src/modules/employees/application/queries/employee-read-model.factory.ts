@@ -61,6 +61,7 @@ export class EmployeeReadModelFactory {
       user.getFirstName(),
       user.getLastName(),
       user.getEmail(),
+      user.getRoleIds(),
       employee.getDepartmentId(),
       department.getName(),
       employee.getPosition(),

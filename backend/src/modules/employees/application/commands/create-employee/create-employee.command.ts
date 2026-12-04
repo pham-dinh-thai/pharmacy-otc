@@ -10,6 +10,7 @@ export class CreateEmployeeCommand extends Command<{ id: string }> {
     public readonly password: string,
     public readonly departmentId: string,
     public readonly position: EmployeePosition | null,
+    public readonly roleIds: string[],
     public readonly headers: ActorHeaders,
   ) {
     super();

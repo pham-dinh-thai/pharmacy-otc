@@ -16,6 +16,7 @@ import {
 import { RecordAuditLogCommand } from '../../../../audit-logs/application/commands/record-audit-log/record-audit-log.command';
 import { recordAuditProps } from '../../../../audit-logs/application/record-audit-log-props';
 import { EntityType } from '../../../../audit-logs/domain/enums/entity-type.enum';
+import { ReactivateUserCommand } from '../../../../users/application/commands/reactivate-user/reactivate-user.command';
 
 @CommandHandler(RestoreCustomerCommand)
 export class RestoreCustomerHandler implements ICommandHandler<RestoreCustomerCommand> {
@@ -48,6 +49,12 @@ export class RestoreCustomerHandler implements ICommandHandler<RestoreCustomerCo
       const deletedAt = customer.getDeletedAt();
       customer.restore();
       await this.customersRepository.update(customer);
+
+      // Restoring the customer also restores its login account. Accounts that
+      // were already active stay untouched.
+      await this.commandBus.execute(
+        new ReactivateUserCommand(customer.getUserId(), command.headers),
+      );
 
       await this.commandBus.execute(
         new RecordAuditLogCommand(

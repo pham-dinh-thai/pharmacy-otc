@@ -43,21 +43,25 @@ theo dạng `resource:action`. Ngoài các action cụ thể còn có `resource:
 Lưu ý:
 
 - Permission **chưa có endpoint nào** vẫn được khai báo để dùng ở giai đoạn sau
-  (`orders`, `reports`).
-- Role không được seed sẵn. Quản trị viên tạo role và gán permission qua API.
+  (hiện còn `reports`).
+- Migration `20261204000000_seed_default_roles` seed sẵn 5 role nghiệp vụ bên
+  dưới nếu DB chưa có role cùng tên. Quản trị viên vẫn có thể tạo thêm role và
+  gán permission qua API.
 - `Super Admin` được đánh dấu bằng `roles.is_super_admin = true`, bỏ qua kiểm
-  tra permission.
+  tra permission. Role Super Admin và tài khoản quản trị đầu tiên vẫn tạo thủ
+  công một lần (xem README).
 
-## 3. Vai trò gợi ý và quyền
+## 3. Vai trò mặc định và quyền
 
-Đây là gợi ý triển khai, không phải dữ liệu seed:
+Các role dưới đây được seed bởi migration `20261204000000_seed_default_roles`;
+quyền có thể chỉnh lại qua API sau khi seed:
 
 | Vai trò | Quyền chính |
 |---|---|
-| **Quản trị viên** | `users:manage`, `roles:manage`, `accounts:*`, toàn bộ danh mục |
+| **Quản trị viên** | `users:manage`, `roles:manage`, `accounts:manage`, `*:manage` cho danh mục/nghiệp vụ, `audit_logs:read`, `notifications:read`, `payments:read`, `reports:*` |
 | **Dược sĩ** | `products:read`, `customers:read`, `orders:read`, `orders:process`, `audit_logs:read` |
-| **Nhân viên kho** | `products:read`, `suppliers:read`, `goods_receipts:*`, `inventories:read`, `inventories:issue`, `inventories:reconcile` |
-| **Kế toán** | `expenses:*`, `reports:view_sales`, `reports:view_inventory`, `reports:export`, `suppliers:read` |
+| **Nhân viên kho** | `products:read`, `suppliers:read`, `goods_receipts:manage`, `inventories:read`, `inventories:issue`, `inventories:reconcile` |
+| **Kế toán** | `expenses:manage`, `reports:view_sales`, `reports:view_inventory`, `reports:export`, `suppliers:read` |
 | **Nhân viên bán hàng** | `products:read`, `customers:read`, `orders:read`, `orders:process` |
 | **Khách hàng** | Không dùng RBAC nội bộ; chỉ truy cập tài nguyên của mình (khi có API) |
 

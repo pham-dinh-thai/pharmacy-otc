@@ -8,6 +8,7 @@ export class EmployeeReadModel {
     public readonly firstName: string,
     public readonly lastName: string,
     public readonly email: string,
+    public readonly roleIds: string[],
     public readonly departmentId: string,
     public readonly departmentName: string,
     public readonly position: EmployeePosition | null,

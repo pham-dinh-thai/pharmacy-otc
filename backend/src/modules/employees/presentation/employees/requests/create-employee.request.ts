@@ -1,6 +1,7 @@
 import { Transform } from 'class-transformer';
 import { EmployeePosition } from '../../../domain/enums/employee-position.enum';
 import {
+  IsArray,
   IsEmail,
   IsEnum,
   IsNotEmpty,
@@ -48,4 +49,10 @@ export class CreateEmployeeRequest {
   @IsOptional()
   @IsEnum(EmployeePosition)
   position?: EmployeePosition | null;
+
+  @Transform(trim)
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
+  roleIds?: string[];
 }

@@ -74,7 +74,7 @@
 | Microservice | Tăng độ phức tạp vận hành không cần thiết |
 | Event sourcing đầy đủ | Không cần replay toàn bộ trạng thái |
 | `passport` | JWT verify trực tiếp qua `JwtService` đủ dùng |
-| Seeder chứa tài khoản | Tránh lộ thông tin đăng nhập trong repo |
+| Seeder chứa tài khoản/mật khẩu | Tránh lộ thông tin đăng nhập trong repo; chỉ seed role |
 
 ## 4. Cấu hình môi trường
 

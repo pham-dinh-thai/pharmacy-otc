@@ -30,8 +30,8 @@ Hệ thống bán thuốc không kê đơn (OTC) — đồ án demo backend vớ
 | `authentication` | ✅ | Đăng ký, đăng nhập, refresh, logout, đổi mật khẩu và reset qua OTP |
 | `notifications` | ✅ | Gửi email qua Resend và lưu lịch sử thông báo |
 | `authorization` | ✅ | RBAC: role, permission, super admin |
-| `users` | 🟡 | Tạo, đổi email, gán/bỏ role; chưa có list/detail |
-| `customers` | 🟡 | Tự tạo khi đăng ký; chưa có hồ sơ/địa chỉ/API |
+| `users` | 🟡 | Tạo nhân viên kèm account/role, đổi email, gán/bỏ role; vô hiệu hoá/khôi phục account theo vòng đời nhân viên/khách hàng; chưa có list/detail |
+| `customers` | ✅ | Tự tạo khi đăng ký; admin tạo/list/detail/sửa/xoá mềm/khôi phục, liên hệ giao hàng |
 | `products` | 🟡 | Tạo/list cơ bản; chưa có SKU, category, đơn vị, mô tả, ảnh |
 | `suppliers` | ✅ | Tạo/list/sửa/ngưng/kích hoạt |
 | `goods-receipts` | 🟡 | Tạo/xác nhận/huỷ phiếu nhập; chưa có list/detail |
@@ -78,9 +78,12 @@ thẳng port 80. Không dùng được trên Docker Desktop (macOS/Windows).
 
 ### Tài khoản quản trị
 
-Repo **không chứa seeder/tài khoản mặc định**. Sau khi migrate DB rỗng, cần tạo
-tài khoản quản trị một lần bằng công cụ DB hoặc script chạy ngoài repo, rồi gán
-role Super Admin. Không commit thông tin đăng nhập vào repository.
+Repo **không chứa tài khoản hoặc mật khẩu mặc định**. Migration
+`20261204000000_seed_default_roles` seed sẵn 5 role nghiệp vụ: Quản trị viên,
+Dược sĩ, Nhân viên kho, Kế toán, Nhân viên bán hàng. Role `Super Admin` và tài
+khoản quản trị đầu tiên vẫn phải tạo thủ công một lần bằng công cụ DB hoặc
+script chạy ngoài repo, rồi gán role Super Admin cho tài khoản đó. Không commit
+thông tin đăng nhập vào repository.
 
 ### Ghi audit
 
