@@ -58,6 +58,7 @@ export class GetOrdersHandler implements IQueryHandler<
               line.getUnitPrice().toString(),
               line.getQuantity(),
               line.getTotal().toBigInt().toString(),
+              line.getBatches(),
             ),
         ),
       );

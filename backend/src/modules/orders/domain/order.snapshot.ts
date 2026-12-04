@@ -9,6 +9,7 @@ const lineSnapshot = (line: OrderLine) => ({
   unitPrice: line.getUnitPrice().toString(),
   quantity: line.getQuantity(),
   total: line.getTotal().toString(),
+  batches: line.getBatches(),
 });
 
 /** Snapshot of an order for audit logs and API responses. */

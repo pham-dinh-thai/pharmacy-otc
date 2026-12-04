@@ -57,3 +57,9 @@ export class InvalidOrderLineQuantityException extends DomainException {
     );
   }
 }
+
+export class InvalidOrderLineBatchException extends DomainException {
+  public constructor(message: string) {
+    super(message, 'ORDER_INVALID_BATCH');
+  }
+}

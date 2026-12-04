@@ -52,21 +52,24 @@ export class CreateOrderHandler implements ICommandHandler<CreateOrderCommand> {
         note: command.note,
       });
 
-      await this.ordersRepository.create(order);
-
       const stock: IssueStockResult[] = [];
 
       for (const line of order.getLines()) {
-        stock.push(
-          await this.commandBus.execute(
-            new IssueStockCommand(
-              line.getProductId(),
-              line.getQuantity(),
-              command.headers,
-            ),
+        const issued = await this.commandBus.execute(
+          new IssueStockCommand(
+            line.getProductId(),
+            line.getQuantity(),
+            command.headers,
           ),
         );
+
+        line.assignBatches(issued.issued);
+        stock.push(issued);
       }
+
+      // Persist the batch allocation together with the order lines so a later
+      // cancellation can restock without reading audit logs.
+      await this.ordersRepository.create(order);
 
       await this.commandBus.execute(
         new RecordAuditLogCommand(

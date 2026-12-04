@@ -36,7 +36,7 @@ export class UpdateOrderStatusHandler implements ICommandHandler<UpdateOrderStat
     return this.unitOfWork.run(async () => {
       const order = await this.getOrder(command.id);
 
-      await this.updateOrderStatus(order, command.status);
+      await this.updateOrderStatus(order, command.status, command.headers);
 
       await this.recordAudit(order, command.headers);
     });
@@ -57,8 +57,11 @@ export class UpdateOrderStatusHandler implements ICommandHandler<UpdateOrderStat
   private async updateOrderStatus(
     order: Order,
     status: OrderStatus,
+    headers: ActorHeaders,
   ): Promise<void> {
-    await this.updateOrderStatusStrategyResolver.resolve(status).update(order);
+    await this.updateOrderStatusStrategyResolver
+      .resolve(status)
+      .update(order, { headers, orderId: order.getId() });
   }
 
   private async recordAudit(order: Order, headers: ActorHeaders) {

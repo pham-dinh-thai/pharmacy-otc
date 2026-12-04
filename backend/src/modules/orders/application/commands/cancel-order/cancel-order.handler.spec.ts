@@ -2,11 +2,9 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { CommandBus } from '@nestjs/cqrs';
 import type { IUnitOfWork } from '../../../../../shared/modules/unit-of-work/unit-of-work';
 import { systemActorHeaders } from '../../../../../shared/types/actor-headers';
-import { AuditLog } from '../../../../audit-logs/domain/audit-log.aggregate';
-import type { IAuditLogsRepository } from '../../../../audit-logs/domain/audit-logs.repository';
-import { EntityType } from '../../../../audit-logs/domain/enums/entity-type.enum';
 import { RecordAuditLogCommand } from '../../../../audit-logs/application/commands/record-audit-log/record-audit-log.command';
 import { RestockStockCommand } from '../../../../inventories/application/commands/restock-stock/restock-stock.command';
+import { EntityType } from '../../../../audit-logs/domain/enums/entity-type.enum';
 import { Order } from '../../../domain/order.aggregate';
 import { OrderLine } from '../../../domain/order-line.entity';
 import { OrderPaymentStatus } from '../../../domain/enums/order-payment-status.enum';
@@ -35,6 +33,7 @@ const order = (status = OrderStatus.CONFIRMED): Order =>
         productSku: 'SKU-001',
         unitPrice: 25000n,
         quantity: 2,
+        batches: [{ batchId: BATCH_ID, quantity: 2 }],
       }),
     ],
     shippingName: 'Nguyen Van A',
@@ -54,43 +53,23 @@ const order = (status = OrderStatus.CONFIRMED): Order =>
     updatedAt: NOW,
   });
 
-const createAudit = (): AuditLog =>
-  AuditLog.create({
-    action: 'create',
-    entityType: EntityType.ORDERS,
-    entityId: ORDER_ID,
-    occurredAt: NOW,
-    metadata: {
-      stock: [
-        {
-          productId: PRODUCT_ID,
-          issued: [{ batchId: BATCH_ID, quantity: 2 }],
-        },
-      ],
-    },
-  });
-
-const setup = (current: Order | null, logs: AuditLog[] = [createAudit()]) => {
+const setup = (current: Order | null) => {
   const findById = jest
     .fn<IOrdersRepository['findById']>()
     .mockResolvedValue(current);
   const update = jest.fn<IOrdersRepository['update']>((value) =>
     Promise.resolve(value),
   );
-  const findByEntity = jest
-    .fn<IAuditLogsRepository['findByEntity']>()
-    .mockResolvedValue(logs);
   const execute = jest.fn<CommandBus['execute']>(() => Promise.resolve({}));
   const run = jest.fn<IUnitOfWork['run']>((work) => work());
 
   const handler = new CancelOrderHandler(
     { run } as unknown as IUnitOfWork,
     { findById, update } as unknown as IOrdersRepository,
-    { findByEntity } as unknown as IAuditLogsRepository,
     { execute } as unknown as CommandBus,
   );
 
-  return { handler, findById, update, findByEntity, execute, run };
+  return { handler, findById, update, execute, run };
 };
 
 describe('CancelOrderHandler', () => {
