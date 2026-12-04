@@ -81,7 +81,7 @@ export class OrdersController {
   @Patch(':id/status')
   @RequirePermissions(['orders:process'])
   public updateStatus(
-    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
     @Body() request: UpdateOrderStatusRequest,
     @ActorContext() headers: ActorHeaders,
   ) {

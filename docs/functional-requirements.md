@@ -23,7 +23,7 @@
 | Suppliers | ✅ | Tạo/list/sửa/xoá/khôi phục |
 | Goods receipts | ✅ | Tạo/list/detail/xác nhận/huỷ; UI phiếu nhập đầy đủ |
 | Inventories | ✅ | Xem tồn tổng hợp, danh sách/chi tiết lô, xuất và kiểm kê theo lô |
-| Orders | 🟡 | Tạo đơn từ checkout + trừ kho FEFO; khách xem/lọc đơn, huỷ đơn hoàn tồn đúng lô và mua lại vào giỏ; chưa có luồng xử lý của admin |
+| Orders | 🟡 | Tạo đơn từ checkout + trừ kho FEFO; khách xem/lọc/huỷ/mua lại đơn; quản trị xử lý đơn tại `/order-processing` |
 | Expenses | ✅ | Tạo/list/detail/sửa lúc `pending`/duyệt/chi/huỷ; UI `/expenses` |
 | Audit logs | ✅ | List/filter + detail, UI `/audit-logs` |
 | Notifications | ✅ | Gửi email reset qua Resend, lưu và tra cứu lịch sử thông báo, UI `/notifications` |
@@ -220,12 +220,12 @@ Form phiếu nhập tìm sản phẩm qua `GET /products?search=...` thay vì b�
 | Mã | Yêu cầu | Trạng thái |
 |---|---|---|
 | FR-ORD-01 | Tạo đơn từ giỏ hàng, backend tự tính giá | ✅ |
-| FR-ORD-02 | Địa chỉ giao, phí giao, ghi chú | ⬜ |
-| FR-ORD-03 | Trạng thái đơn và lịch sử | ⬜ |
+| FR-ORD-02 | Địa chỉ giao, phí giao, ghi chú | ✅ Đơn lưu và hiển thị người nhận, điện thoại, địa chỉ, phí giao, ghi chú |
+| FR-ORD-03 | Trạng thái đơn và lịch sử | 🟡 Timeline các mốc trạng thái ở chi tiết đơn (khách và quản trị); lịch sử thao tác đầy đủ tra ở nhật ký hoạt động |
 | FR-ORD-04 | Trừ tồn theo lô khi xác nhận đơn | ✅ |
 | FR-ORD-05 | Huỷ đơn và hoàn tồn | ✅ `PATCH /orders/:id/cancel` hoàn đúng lô đã xuất, chỉ cho `pending`/`confirmed`, ghi audit trong cùng UoW |
 | FR-ORD-06 | Khách xem đơn của mình | ✅ `GET /orders` lấy `userId` từ auth, lọc theo 6 trạng thái, phân trang cursor keyset `createdAt + id` cho infinite scroll; `GET /orders/:id` xem chi tiết; UI `/orders` và `/orders/[id]` |
-| FR-ORD-07 | Quản trị xử lý đơn | ⬜ |
+| FR-ORD-07 | Quản trị xử lý đơn | ✅ `GET /admin/orders` (mọi đơn, lọc trạng thái, cursor), `GET /admin/orders/:id`, `PATCH /admin/orders/:id/status` (quyền `orders:process`); UI `/order-processing` và `/order-processing/[id]`, hiển thị lô đã xuất |
 | FR-ORD-08 | Ghi audit | ✅ |
 | FR-ORD-09 | Khách mua lại đơn | ✅ `POST /orders/:id/reorder` thêm lại toàn bộ sản phẩm vào giỏ của người dùng hiện tại |
 | FR-ORD-10 | Tạo payment và trả thông tin cổng thanh toán | ✅ `GET /payments/orders/:orderId` |

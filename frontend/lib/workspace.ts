@@ -54,6 +54,15 @@ export function workspaceNav(user: CurrentUser): WorkspaceNavGroup[] {
           href: '/dashboard',
           hint: 'Quyền và chức năng của tài khoản đang đăng nhập.',
         },
+        ...(user.isSuperAdmin || hasPermission(user, 'orders:process')
+          ? [
+              {
+                label: 'Xử lý đơn hàng',
+                href: '/order-processing',
+                hint: 'Xác nhận, giao hàng và hoàn tất đơn của khách.',
+              },
+            ]
+          : []),
         ...(user.isSuperAdmin || hasPermission(user, 'products:read')
           ? [
               {

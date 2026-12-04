@@ -24,7 +24,10 @@ export class GetOrderByIdHandler implements IQueryHandler<
   ): Promise<OrderDetailReadModel> {
     const order = await this.ordersRepository.findById(query.orderId);
 
-    if (!order || order.getUserId() !== query.userId) {
+    if (
+      !order ||
+      (query.userId !== undefined && order.getUserId() !== query.userId)
+    ) {
       throw new OrderNotFoundException(query.orderId);
     }
 

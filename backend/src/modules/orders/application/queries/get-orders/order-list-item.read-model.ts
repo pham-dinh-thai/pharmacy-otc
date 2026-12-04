@@ -8,6 +8,8 @@ export class OrderListItemReadModel {
     public readonly checkoutId: string,
     public readonly status: OrderStatus,
     public readonly paymentStatus: OrderPaymentStatus,
+    public readonly shippingName: string,
+    public readonly shippingPhone: string,
     public readonly itemCount: number,
     public readonly totalQuantity: number,
     public readonly itemsAmount: string,
