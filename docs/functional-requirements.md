@@ -121,7 +121,8 @@ gồm role chưa bị xoá mềm.
 | FR-CUST-04 | Khách tự xem/sửa hồ sơ | ⬜ |
 | FR-CUST-05 | Quản trị xem/tìm khách hàng | ✅ |
 | FR-CUST-06 | Guest checkout | ⬜ |
-| FR-CUST-07 | Ghi audit thay đổi hồ sơ | ⬜ |
+| FR-CUST-07 | Ghi audit thay đổi hồ sơ | ✅ tạo/cập nhật/xoá mềm/khôi phục và liên hệ giao hàng |
+| FR-CUST-08 | Xoá mềm/khôi phục khách hàng đồng bộ tài khoản đăng nhập | ✅ `DELETE /customers/:id` vô hiệu hoá account, `PATCH /customers/:id/restore` kích hoạt lại |
 
 **Phạm vi đã làm:** đăng ký thu họ tên, email, giới tính, ngày sinh, ít nhất một số điện thoại và một địa chỉ. Quản trị xem danh sách/tìm kiếm theo tên, email hoặc số điện thoại, tạo kèm account (mật khẩu do quản trị đặt, bắt đổi lần đầu), sửa toàn bộ hồ sơ, xoá mềm và khôi phục. Mọi thao tác quản trị cần quyền `customers:read/create/update/delete` (Super Admin được bỏ qua). Danh sách dùng `deleted=all|false|true`, mặc định `all` để vẫn thấy bản ghi đã xoá và nút khôi phục; phân trang 10/20/50.
 
