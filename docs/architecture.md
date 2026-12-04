@@ -19,7 +19,7 @@ flowchart LR
     UoW --> PG[(PostgreSQL)]
     App --> AuditCmd[RecordAuditLogCommand]
     AuditCmd --> UoW
-    API --> Redis[(Redis: refresh token)]
+    API --> Redis[(Redis: refresh token, OTP, rate limit)]
 ```
 
 Thành phần ngoài:
@@ -30,7 +30,8 @@ Thành phần ngoài:
 | Redis 8 | Refresh token, AOF bật | ✅ |
 | PSP (VNPay/MoMo) | Thanh toán | ⬜ thiết kế |
 | Đơn vị vận chuyển | Giao hàng | ⬜ thiết kế |
-| Email/SMS | Thông báo | ⬜ |
+| Resend (email) | Gửi OTP reset mật khẩu qua module `notifications` | ✅ |
+| SMS | Thông báo | ⬜ |
 
 ## 2. Phân lớp
 
@@ -62,18 +63,23 @@ flowchart TB
     App --> Suppliers[suppliers]
     App --> GR[goods-receipts]
     App --> Inv[inventories]
-    App --> Orders[orders - empty]
+    App --> Orders[orders]
+    App --> Payments[payments]
     App --> Expenses[expenses]
     App --> Audit[audit-logs]
+    App --> Notif[notifications]
     App --> UoW[shared/unit-of-work]
     App --> Security[shared/security]
 
     AuthN --> Users
     AuthN --> Customers
+    AuthN --> Notif
     AuthZ --> Users
     GR --> Inv
     GR --> UoW
     Inv --> UoW
+    Orders --> UoW
+    Payments --> UoW
     Audit --> UoW
     Products --> UoW
     Suppliers --> UoW
@@ -82,7 +88,8 @@ flowchart TB
 
 | Module | Trách nhiệm |
 |---|---|
-| `authentication` | Account, mật khẩu, JWT, refresh token |
+| `authentication` | Account, mật khẩu, JWT, refresh token, OTP reset mật khẩu |
+| `notifications` | Gửi email qua Resend, lưu và tra cứu lịch sử thông báo; không chứa logic reset |
 | `authorization` | Role, permission, kiểm tra quyền |
 | `users` | Người dùng nội bộ |
 | `customers` | Hồ sơ khách hàng |
@@ -90,7 +97,8 @@ flowchart TB
 | `suppliers` | Nhà cung cấp |
 | `goods-receipts` | Phiếu nhập, dòng phiếu, xác nhận/huỷ |
 | `inventories` | Lô, tồn kho, xuất kho, kiểm kê, nhập kho khi xác nhận phiếu |
-| `orders` | Đơn hàng (chưa triển khai) |
+| `orders` | Đơn hàng, trạng thái và tồn kho |
+| `payments` | Tạo payment, nhận IPN SePay và tra cứu giao dịch |
 | `expenses` | Chi phí vận hành |
 | `audit-logs` | Ghi audit trong transaction, tra cứu audit |
 | `shared/unit-of-work` | Bọc transaction |
@@ -172,6 +180,7 @@ Action đang được ghi audit (truyền vào `recordAuditProps`):
 ```
 role.created, permission.granted, role.renamed, permission.revoked,
 role.super_admin_set, account.signed_up, account.signed_in,
+change_password (reason = password_reset),
 user.created, user.email_changed, user.role_assigned, user.role_removed,
 product.created, supplier.created/updated/activated/deactivated,
 goods_receipt.created/confirmed/cancelled,
@@ -188,6 +197,19 @@ expense.created/updated/approved/supplier_paid/paid/cancelled
 3. Refresh token lưu Redis, gửi qua cookie `httpOnly`.
 4. Client gửi access token ở header `Authorization: Bearer ...`.
 5. `POST /api/authentication/refresh` đọc cookie, xoay token, trả access mới.
+
+### Quên mật khẩu
+
+1. `POST /api/authentication/password/reset` tạo OTP 6 chữ số, lưu Redis TTL 5
+   phút rồi dispatch `PasswordResetNotifyCommand` sang `notifications` để gửi
+   email và lưu bản ghi `notifications`.
+2. `POST /api/authentication/password/reset/verify` gọi `ResetPasswordCommand`;
+   `ResetPasswordHandler.verifyOtp()` đối chiếu OTP, sau đó đổi mật khẩu + ghi
+   audit trong cùng `IUnitOfWork.run()`, rồi thu hồi refresh token và xoá OTP.
+3. Cả 2 endpoint dùng `RateLimitGuard` 5 request/60s theo email. Endpoint cũ
+   `/api/authentication/password/forgot` đã bị xoá.
+
+Chi tiết: [password-reset.md](password-reset.md).
 
 ### Guard
 
@@ -236,9 +258,11 @@ backend/src/
 │   ├── suppliers/
 │   ├── goods-receipts/
 │   ├── inventories/
-│   ├── orders/                # module rỗng
+│   ├── orders/
+│   ├── payments/
 │   ├── expenses/
-│   └── audit-logs/
+│   ├── audit-logs/
+│   └── notifications/
 ├── shared/
 │   ├── modules/security/
 │   ├── modules/unit-of-work/
@@ -281,4 +305,5 @@ backend/src/
 | Lô hết hạn/hết số lượng chưa tự chuyển trạng thái | Đã chặn khi xuất đơn; vẫn cần job cập nhật trạng thái |
 | Chưa có báo cáo chi phí | Chưa tổng hợp chi phí theo nhóm/thời gian |
 | Audit và side-effect ghi trong transaction API | Chưa có cơ chế giãn tải cho khối ghi nặng |
-| Không có rate limit/health check | Thiếu lớp bảo vệ vận hành |
+| Chưa có health check | Thiếu endpoint kiểm tra vận hành (rate limit đã có) |
+| Bước request OTP vẫn trả lỗi khi email không tồn tại | Có thể dò tài khoản; cân nhắc trả `204` im lặng |

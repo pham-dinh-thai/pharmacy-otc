@@ -36,6 +36,8 @@ theo dạng `resource:action`. Ngoài các action cụ thể còn có `resource:
 | `inventories` | `read`, `issue`, `reconcile` |
 | `expenses` | `read`, `create`, `update`, `delete`, `approve`, `pay`, `cancel` |
 | `audit_logs` | `read` |
+| `notifications` | `read` |
+| `payments` | `read` |
 | `reports` | `view_sales`, `view_inventory`, `export` |
 
 Lưu ý:

@@ -162,6 +162,15 @@ erDiagram
         varchar error_message
     }
 
+    notifications {
+        uuid id PK
+        varchar type "email | sms"
+        varchar to
+        varchar subject
+        text text
+        timestamptz created_at
+    }
+
 ```
 
 > `batches` → `goods_receipt_lines.batch_id` là quan hệ logic, **không có FK**
@@ -353,6 +362,45 @@ Ràng buộc: unique `(product_id, lot_number)`.
 
 Index: `(entity_type, entity_id)`, `(actor_id)`, `(occurred_at)`.
 
+### `notifications`
+
+Lịch sử thông báo đã gửi. Hiện chỉ có email reset mật khẩu.
+
+| Cột | Kiểu | Ghi chú |
+|---|---|---|
+| `id` | uuid PK | UUID v7 sinh ở domain |
+| `type` | text | `email`, `sms`; có check constraint |
+| `to` | varchar(255) | Địa chỉ nhận |
+| `subject` | varchar(255) | Tiêu đề email |
+| `text` | text | Nội dung email, hiện chứa OTP dạng plaintext |
+| `created_at` | timestamptz | `onCreate` trong entity |
+
+Bảng này **không** lưu OTP: OTP nằm ở Redis key `otp:<email>` với TTL 300s.
+Vì `text` chứa OTP, nên coi bản ghi là dữ liệu nhạy cảm. Migration tạo bảng:
+`Migration20261203000000_add_notifications.ts`.
+
+### `payments`
+
+Một lần thanh toán cho đơn hàng, nhận IPN từ cổng thanh toán.
+
+| Cột | Kiểu | Ghi chú |
+|---|---|---|
+| `id` | uuid PK | UUID v7 sinh ở domain |
+| `order_id` | uuid FK | Cascade khi xoá đơn; có index `payments_order_id_idx` |
+| `provider` | text | `sepay`, `zalopay` |
+| `status` | text | `pending`, `success`, `failed`, `expired` |
+| `amount` | bigint | VND |
+| `transaction_ref` | varchar(255) UK | Mã tham chiếu nội bộ, dùng idempotency cho IPN |
+| `provider_transaction_no` | varchar(255) | Mã giao dịch phía PSP |
+| `bank_code` | varchar(50) | Ngân hàng nhận tiền |
+| `response_code` | varchar(20) | Mã phản hồi của PSP |
+| `provider_payload` | jsonb | Payload IPN gốc |
+| `paid_at`, `expires_at` | timestamptz | Thời điểm thanh toán/hết hạn |
+| `created_at`, `updated_at` | timestamptz | |
+
+Migration tạo bảng: `Migration20261127000000_add_payments.ts` và
+`Migration20261128000000_update_payment_providers.ts`.
+
 ### `mikro_orm_migrations`
 
 Bảng nội bộ của MikroORM, lưu migration đã chạy.
@@ -398,8 +446,8 @@ Ràng buộc DB đáng chú ý:
 - Unique: `users.email`, `roles.name`, `suppliers.code`, `suppliers.tax_code`,
   `goods_receipts.code`, `(product_id, lot_number)`,
   `(goods_receipt_id, product_id, lot_number)`.
-- Check: enum của `goods_receipts`, `batches`, `expenses`, `audit_logs`;
-  `expenses.amount >= 0`.
+- Check: enum của `goods_receipts`, `batches`, `expenses`, `audit_logs`,
+  `notifications`; `expenses.amount >= 0`.
 - Domain check (không có ở DB): giá bán ≥ 0, số lượng ≥ 0, số lượng xuất > 0,
   không xuất quá tồn.
 
@@ -414,7 +462,8 @@ Ràng buộc DB đáng chú ý:
 | `PaymentMethod` | `cash`, `bank_transfer`, `card`, `other` |
 | `ActorType` | `user`, `system` |
 | `AuditStatus` | `success`, `failed`, `timeout` |
-| `EntityType` | `accounts`, `users`, `customers`, `roles`, `orders`, `products`, `categories`, `suppliers`, `goods_receipts`, `inventories`, `expenses` |
+| `EntityType` | `accounts`, `users`, `customers`, `roles`, `orders`, `products`, `categories`, `suppliers`, `goods_receipts`, `inventories`, `expenses`, `employees`, `departments`, `checkouts` |
+| `NotificationType` | `email`, `sms` |
 | `ProductCategory` | `otc_medicine`, `supplement`, `cosmetics`, `medical_device` (enum thiết kế, chưa seed vào DB) |
 
 ## 7. Dự kiến bổ sung
@@ -435,7 +484,6 @@ erDiagram
 | `customers.full_name`, `phone`, `date_of_birth`, `gender` | Hồ sơ khách |
 | `customer_addresses` | Nhiều địa chỉ, địa chỉ mặc định |
 | `orders`, `order_lines` | Đơn hàng, snapshot giá/tên sản phẩm |
-| `payments` | `id`, `order_id` FK, `provider` (`vnpay`/`cod`), `status` (`pending`/`success`/`failed`/`expired`), `amount` bigint, `transaction_ref` unique (idempotency IPN), `provider_transaction_no`, `bank_code`, `response_code`, `provider_payload` jsonb, `paid_at`, `expires_at`, `created_at`, `updated_at` |
 | `stock_movements` | Lịch sử nhập/xuất/điều chỉnh (nếu cần audit sâu hơn) |
 | `product_batches` view/API | Đọc lô theo sản phẩm |
 

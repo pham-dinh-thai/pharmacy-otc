@@ -21,12 +21,14 @@ Hệ thống bán thuốc không kê đơn (OTC) — đồ án demo backend vớ
 | [docs/architecture.md](docs/architecture.md) | Kiến trúc, CQRS, ghi audit đồng bộ, transaction |
 | [docs/tech-stack.md](docs/tech-stack.md) | Công nghệ và lý do chọn |
 | [docs/data-model.md](docs/data-model.md) | ERD và mô tả bảng |
+| [docs/password-reset.md](docs/password-reset.md) | Luồng quên mật khẩu bằng OTP qua email |
 
 ## Trạng thái module
 
 | Module | Trạng thái | Nội dung |
 |---|---|---|
-| `authentication` | 🟡 | Đăng ký, đăng nhập, refresh token; chưa có logout/reset mật khẩu |
+| `authentication` | ✅ | Đăng ký, đăng nhập, refresh, logout, đổi mật khẩu và reset qua OTP |
+| `notifications` | ✅ | Gửi email qua Resend và lưu lịch sử thông báo |
 | `authorization` | ✅ | RBAC: role, permission, super admin |
 | `users` | 🟡 | Tạo, đổi email, gán/bỏ role; chưa có list/detail |
 | `customers` | 🟡 | Tự tạo khi đăng ký; chưa có hồ sơ/địa chỉ/API |
@@ -34,12 +36,13 @@ Hệ thống bán thuốc không kê đơn (OTC) — đồ án demo backend vớ
 | `suppliers` | ✅ | Tạo/list/sửa/ngưng/kích hoạt |
 | `goods-receipts` | 🟡 | Tạo/xác nhận/huỷ phiếu nhập; chưa có list/detail |
 | `inventories` | 🟡 | Lô, tồn kho, xuất/kiểm kê; chưa có API đọc tồn |
-| `orders` | ⬜ | Chưa triển khai |
+| `orders` | 🟡 | Tạo đơn từ checkout, tồn kho FEFO, khách xem/huỷ/mua lại; chưa có luồng admin |
 | `expenses` | ✅ | Tạo/list/detail/sửa lúc chờ duyệt, duyệt/trả NCC/chi/huỷ phiếu chi |
 | `audit-logs` | ✅ | Ghi trong cùng transaction nghiệp vụ, tra cứu theo actor/entity/thời gian |
+| `payments` | 🟡 | Tạo payment, nhận IPN SePay, tra cứu lịch sử giao dịch; chưa có ledger |
 | `reports` | ⬜ | Chưa triển khai |
 
-Thanh toán và ledger mới ở mức thiết kế, xem `docs/payment` và `docs/ledger`.
+Ledger mới ở mức thiết kế, xem `docs/ledger`.
 
 ## Kiến trúc
 

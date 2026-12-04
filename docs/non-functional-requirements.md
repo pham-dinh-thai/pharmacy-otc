@@ -14,11 +14,12 @@
 | NFR-SEC-05 | Chống mass assignment/field lạ | `ValidationPipe` với `whitelist`, `forbidNonWhitelisted` | ✅ |
 | NFR-SEC-06 | Security headers | `app.useSecurityHeaders()` | ✅ |
 | NFR-SEC-07 | Không lưu credential trong repo | `.env` gitignored; không có seeder chứa mật khẩu | ✅ |
-| NFR-SEC-08 | Rate limit đăng nhập/API | Chưa có | ⬜ |
+| NFR-SEC-08 | Rate limit đăng nhập/API | `RateLimitGuard`: register 5, login 10, reset 5 request/60s theo email | ✅ |
 | NFR-SEC-09 | CORS chỉ cho origin tin cậy | Chưa cấu hình | ⬜ |
 | NFR-SEC-10 | HTTPS bắt buộc khi triển khai | Thuộc hạ tầng | ⬜ |
 | NFR-SEC-11 | Chống SQL injection | MikroORM query builder/parameter hoá | ✅ |
 | NFR-SEC-12 | Không trả stack trace/chi tiết nội bộ cho client | Exception filter mặc định của Nest | 🟡 cần kiểm tra production |
+| NFR-SEC-13 | OTP reset mật khẩu có hạn và dùng một lần | Redis TTL 300s, xoá sau khi reset thành công | ✅ |
 
 **Ghi chú:** repo từng chứa mật khẩu demo trong lịch sử git. Mật khẩu đó đã
 được thay; không dùng lại cho bất kỳ tài khoản thật nào.
@@ -82,7 +83,7 @@
 | NFR-MNT-01 | Tách lớp domain/application/infrastructure/presentation | ✅ |
 | NFR-MNT-02 | Domain không phụ thuộc ORM | ✅ |
 | NFR-MNT-03 | Mỗi use case là command/query riêng | ✅ |
-| NFR-MNT-04 | Test domain + handler + controller | ✅ (~398 test) |
+| NFR-MNT-04 | Test domain + handler + controller | ✅ (~877 test) |
 | NFR-MNT-05 | Build/lint/type-check chạy được | ✅ |
 | NFR-MNT-06 | Migration có snapshot, chạy được từ DB rỗng | ✅ |
 | NFR-MNT-07 | Test tích hợp với PostgreSQL thật | ⬜ chủ yếu dùng mock/unit |
