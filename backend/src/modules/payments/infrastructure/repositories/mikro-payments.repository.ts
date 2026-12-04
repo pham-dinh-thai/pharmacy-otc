@@ -1,14 +1,18 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import {
   EntityManager,
+  FilterQuery,
   LockMode,
   UniqueConstraintViolationException,
 } from '@mikro-orm/core';
 import type { Payment } from '../../domain/payment.aggregate';
 import type {
   FindPaymentOptions,
+  FindPaymentsOptions,
   IPaymentsRepository,
+  PaymentPage,
 } from '../../domain/payments.repository';
+import { likePattern } from '../../../../shared/utils/list-filters';
 import { MikroPayment } from '../entities/mikro-payment.entity';
 import { PaymentMapper } from '../mappers/payment.mapper';
 
@@ -48,6 +52,48 @@ export class MikroPaymentsRepository implements IPaymentsRepository {
     });
 
     return mikroPayment ? PaymentMapper.toDomain(mikroPayment) : null;
+  }
+
+  public async findPage(options: FindPaymentsOptions): Promise<PaymentPage> {
+    const where: FilterQuery<MikroPayment> = {};
+    const pattern = likePattern(options.search);
+
+    if (options.status !== undefined) {
+      where.status = options.status;
+    }
+
+    if (options.provider !== undefined) {
+      where.provider = options.provider;
+    }
+
+    if (pattern) {
+      where.$or = [
+        { transactionRef: { $ilike: pattern } },
+        { providerTransactionNo: { $ilike: pattern } },
+      ];
+    }
+
+    if (options.from || options.until) {
+      where.createdAt = {
+        ...(options.from ? { $gte: options.from } : {}),
+        ...(options.until ? { $lte: options.until } : {}),
+      };
+    }
+
+    const [items, total] = await this.entityManager.findAndCount(
+      MikroPayment,
+      where,
+      {
+        orderBy: { createdAt: 'desc', id: 'desc' },
+        limit: options.limit,
+        offset: options.offset,
+      },
+    );
+
+    return {
+      items: items.map((mikroPayment) => PaymentMapper.toDomain(mikroPayment)),
+      total,
+    };
   }
 
   public async create(payment: Payment): Promise<Payment> {

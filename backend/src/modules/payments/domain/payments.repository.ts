@@ -1,7 +1,24 @@
 import type { Payment } from './payment.aggregate';
+import type { PaymentProvider } from './enums/payment-provider.enum';
+import type { PaymentStatus } from './enums/payment-status.enum';
 
 export type FindPaymentOptions = {
   forUpdate?: boolean;
+};
+
+export type FindPaymentsOptions = {
+  search?: string;
+  status?: PaymentStatus;
+  provider?: PaymentProvider;
+  from?: Date;
+  until?: Date;
+  limit: number;
+  offset: number;
+};
+
+export type PaymentPage = {
+  items: Payment[];
+  total: number;
 };
 
 export interface IPaymentsRepository {
@@ -13,6 +30,8 @@ export interface IPaymentsRepository {
   ): Promise<Payment | null>;
 
   findByOrderId(orderId: string): Promise<Payment | null>;
+
+  findPage(options: FindPaymentsOptions): Promise<PaymentPage>;
 
   create(payment: Payment): Promise<Payment>;
 

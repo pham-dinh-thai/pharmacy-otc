@@ -19,6 +19,8 @@ const RESOURCE_LABELS: Record<string, string> = {
   employees: 'Nhân viên',
   departments: 'Phòng ban',
   audit_logs: 'Nhật ký',
+  notifications: 'Thông báo',
+  payments: 'Thanh toán',
   reports: 'Báo cáo',
 };
 

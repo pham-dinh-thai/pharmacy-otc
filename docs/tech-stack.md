@@ -10,10 +10,11 @@
 | CQRS | `@nestjs/cqrs` | ^12.1.1 | Command/query bus |
 | ORM | MikroORM | ^7.2.5 | Entity, repository, migration |
 | Database | PostgreSQL | 18 | Dữ liệu chính |
-| Cache/token | Redis | 8 | Refresh token, AOF |
+| Cache/token | Redis | 8 | Refresh token, OTP reset, rate limit, AOF |
 | Redis client | ioredis | ^6.0.0 | Kết nối Redis |
 | Auth | `@nestjs/jwt` | ^12.0.4 | Access token |
 | Hash | argon2 | ^0.45.2 | Argon2id |
+| Email | resend | ^6.41.0 | Gửi email OTP qua module `notifications` |
 | Validation | class-validator + class-transformer | ^0.15 / ^0.5 | DTO |
 | Cookie | cookie-parser | ^1.4.7 | Refresh cookie |
 | Test | Jest + ts-jest + supertest | ^30 / ^29 / ^7 | Unit/HTTP test |
@@ -44,6 +45,11 @@
 
 - Lưu refresh token có TTL, thu hồi tức thời.
 - AOF bật để không mất token khi restart (đánh đổi hiệu năng nhỏ).
+
+### Resend
+
+- API gửi email đơn giản, phù hợp một luồng thông báo duy nhất của đồ án.
+- Đứng sau `IEmailProviderPort`, module `notifications` không bị khoá vào provider.
 
 ### `bigint` thay vì decimal/float
 
@@ -92,6 +98,11 @@ JWT_ACCESS_SECRET=
 JWT_REFRESH_SECRET=
 JWT_ACCESS_EXPIRES_IN=15m
 JWT_REFRESH_EXPIRES_IN=7d
+
+# Resend (gửi OTP quên mật khẩu)
+RESEND_API=
+RESEND_FROM=
+RESEND_REPLY_TO=
 ```
 
 Không commit `.env`. Khi triển khai, secret phải lấy từ secret manager/biến môi

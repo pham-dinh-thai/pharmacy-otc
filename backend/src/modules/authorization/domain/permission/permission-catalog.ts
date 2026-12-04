@@ -13,6 +13,8 @@ export const PERMISSIONS = {
   employees: ['create', 'read', 'update', 'delete'],
   departments: ['create', 'read', 'update', 'delete'],
   audit_logs: ['read'],
+  notifications: ['read'],
+  payments: ['read'],
   reports: ['view_sales', 'view_inventory', 'export'],
 } as const;
 

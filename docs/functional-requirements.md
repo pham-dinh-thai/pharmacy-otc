@@ -6,13 +6,15 @@
 - Trạng thái: ✅ đã có · 🟡 một phần · ⬜ kế hoạch · ❌ không làm.
 - API prefix: `/api`.
 - Các endpoint nghiệp vụ đều yêu cầu `Authorization: Bearer <accessToken>`
-  và permission tương ứng, trừ đăng ký/đăng nhập/refresh.
+  và permission tương ứng, trừ đăng ký/đăng nhập/refresh/quên mật khẩu.
+- Endpoint công khai có rate limit riêng theo email; xem
+  [password-reset.md](password-reset.md).
 
 ## 2. Tổng quan module
 
 | Module | Trạng thái | Ghi chú |
 |---|---|---|
-| Authentication | 🟡 | Đủ đăng ký/đăng nhập/refresh; thiếu logout, reset mật khẩu |
+| Authentication | ✅ | Đăng ký/đăng nhập/refresh/logout, đổi mật khẩu và reset qua OTP |
 | Authorization (RBAC) | ✅ | Role, permission, super admin |
 | Users | 🟡 | Tạo, đổi email, gán/bỏ role; thiếu list/detail, vô hiệu hoá |
 | Customers | 🟡 | Tự tạo khi đăng ký; thiếu hồ sơ/địa chỉ/API |
@@ -23,9 +25,10 @@
 | Inventories | ✅ | Xem tồn tổng hợp, danh sách/chi tiết lô, xuất và kiểm kê theo lô |
 | Orders | 🟡 | Tạo đơn từ checkout + trừ kho FEFO; khách xem/lọc đơn, huỷ đơn hoàn tồn đúng lô và mua lại vào giỏ; chưa có luồng xử lý của admin |
 | Expenses | ✅ | Tạo/list/detail/sửa lúc `pending`/duyệt/chi/huỷ; UI `/expenses` |
-| Audit logs | ✅ | List/filter + detail |
-| Reports | ⬜ | Chỉ có permission |
-| Payments/Ledger | ⬜ | Chỉ có tài liệu thiết kế |
+| Audit logs | ✅ | List/filter + detail, UI `/audit-logs` |
+| Notifications | ✅ | Gửi email reset qua Resend, lưu và tra cứu lịch sử thông báo, UI `/notifications` |
+| Payments | 🟡 | Tạo payment, IPN SePay, tra cứu giao dịch; UI `/payments` |
+| Ledger | ⬜ | Chỉ có tài liệu thiết kế |
 
 ## 3. Authentication
 
@@ -34,10 +37,10 @@
 | FR-AUTH-01 | Đăng ký bằng email/mật khẩu, tạo `user` + `account` + `customer` trong một transaction | ✅ |
 | FR-AUTH-02 | Đăng nhập, trả access token (JWT) và set refresh token vào cookie `httpOnly` | ✅ |
 | FR-AUTH-03 | Làm mới access token bằng refresh token trong cookie | ✅ |
-| FR-AUTH-04 | Đăng xuất, thu hồi refresh token | ⬜ |
-| FR-AUTH-05 | Giới hạn số lần đăng nhập sai/rate limit | ⬜ |
-| FR-AUTH-06 | Quên/đổi mật khẩu qua email | ⬜ |
-| FR-AUTH-07 | Ghi audit cho đăng ký/đăng nhập | ✅ |
+| FR-AUTH-04 | Đăng xuất, thu hồi refresh token | ✅ |
+| FR-AUTH-05 | Giới hạn số lần đăng nhập sai/rate limit | 🟡 có rate limit theo email; chưa đếm riêng lần sai |
+| FR-AUTH-06 | Quên/đổi mật khẩu qua email | ✅ OTP 5 phút, dùng 1 lần; xem [password-reset.md](password-reset.md) |
+| FR-AUTH-07 | Ghi audit cho đăng ký/đăng nhập/đổi mật khẩu | ✅ |
 
 **Quy tắc**
 
@@ -46,6 +49,22 @@
 - Refresh token lưu Redis, TTL 7 ngày; access token 15 phút (cấu hình qua env). Refresh access token không xoay vòng refresh token, để các request prefetch đồng thời không làm nhau bị đăng xuất; token chỉ bị thu hồi khi logout, đổi mật khẩu hoặc hết hạn.
 - Cookie `sameSite=strict`, `path=/api/authentication/refresh`,
   `secure` khi `NODE_ENV=production`.
+
+**Phạm vi đã làm (quên mật khẩu):** `POST /api/authentication/password/reset`
+gửi OTP 6 chữ số (TTL 5 phút trong Redis) qua `PasswordResetNotifyCommand`;
+`POST /api/authentication/password/reset/verify` đối chiếu OTP ngay trong
+`ResetPasswordHandler`, đổi mật khẩu + ghi audit trong một transaction rồi thu
+hồi refresh token và xoá OTP. Endpoint cũ `/password/forgot` đã bị xoá. Chi
+tiết: [password-reset.md](password-reset.md).
+
+### Notifications (phục vụ reset mật khẩu)
+
+| Mã | Yêu cầu | Trạng thái |
+|---|---|---|
+| FR-NOT-01 | Gửi email qua provider (Resend) | ✅ |
+| FR-NOT-02 | Lưu lịch sử thông báo vào bảng `notifications` | ✅ |
+| FR-NOT-03 | Danh sách/tìm kiếm thông báo theo kênh, người nhận, tiêu đề và thời gian | ✅ `GET /notifications`, UI `/notifications` |
+| FR-NOT-04 | Xem chi tiết nội dung thông báo đã gửi | ✅ `GET /notifications/:id`, UI `/notifications/[id]` |
 
 ## 4. Authorization (RBAC)
 
@@ -202,6 +221,9 @@ Form phiếu nhập tìm sản phẩm qua `GET /products?search=...` thay vì b�
 | FR-ORD-07 | Quản trị xử lý đơn | ⬜ |
 | FR-ORD-08 | Ghi audit | ✅ |
 | FR-ORD-09 | Khách mua lại đơn | ✅ `POST /orders/:id/reorder` thêm lại toàn bộ sản phẩm vào giỏ của người dùng hiện tại |
+| FR-ORD-10 | Tạo payment và trả thông tin cổng thanh toán | ✅ `GET /payments/orders/:orderId` |
+| FR-ORD-11 | Nhận IPN, cập nhật payment và order trong cùng transaction | ✅ `POST /payments/ipn/sepay` |
+| FR-ORD-12 | Quản trị tra cứu lịch sử giao dịch thanh toán | ✅ `GET /payments`, UI `/payments` |
 
 ## 13. Expenses
 
@@ -230,8 +252,8 @@ phòng phẩm, khác.
 |---|---|---|
 | FR-AUD-01 | Ghi audit đồng bộ trong cùng transaction nghiệp vụ, không có relay/polling | ✅ |
 | FR-AUD-02 | Lưu actor, action, entity, before/after, metadata, IP, user-agent | ✅ |
-| FR-AUD-03 | Danh sách có filter actor/entity/action/status/thời gian + phân trang | ✅ |
-| FR-AUD-04 | Xem chi tiết | ✅ |
+| FR-AUD-03 | Danh sách có filter actor/entity/action/status/thời gian + phân trang | ✅ UI `/audit-logs` |
+| FR-AUD-04 | Xem chi tiết | ✅ UI `/audit-logs/[id]` |
 | FR-AUD-05 | Không cho sửa/xoá audit | ✅ (chỉ có API đọc) |
 | FR-AUD-06 | Audit commit/rollback cùng nghiệp vụ, không có retry nền | ✅ |
 

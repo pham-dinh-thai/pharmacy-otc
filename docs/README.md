@@ -19,6 +19,7 @@ thực phẩm chức năng, mỹ phẩm dược và thiết bị y tế.
 | 7 | [architecture.md](architecture.md) | Kiến trúc, luồng CQRS, ghi audit đồng bộ, transaction boundary |
 | 8 | [tech-stack.md](tech-stack.md) | Công nghệ, phiên bản, lý do chọn |
 | 9 | [data-model.md](data-model.md) | ERD và mô tả bảng hiện có |
+| 10 | [password-reset.md](password-reset.md) | Luồng quên mật khẩu bằng OTP qua email |
 
 ## Quy ước trạng thái
 

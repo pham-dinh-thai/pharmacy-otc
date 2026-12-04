@@ -6,6 +6,45 @@ import { hasPermission, type CurrentUser } from './account';
  * ứng; riêng quản trị vai trò chỉ dành cho Super Admin.
  */
 export function workspaceNav(user: CurrentUser): WorkspaceNavGroup[] {
+  const adminItems: WorkspaceNavGroup['items'] = [
+    ...(user.isSuperAdmin || hasPermission(user, 'audit_logs:read')
+      ? [
+          {
+            label: 'Nhật ký hoạt động',
+            href: '/audit-logs',
+            hint: 'Tra cứu thao tác nghiệp vụ theo người, đối tượng và thời gian.',
+          },
+        ]
+      : []),
+    ...(user.isSuperAdmin || hasPermission(user, 'notifications:read')
+      ? [
+          {
+            label: 'Lịch sử thông báo',
+            href: '/notifications',
+            hint: 'Email/SMS đã gửi, người nhận và thời điểm gửi.',
+          },
+        ]
+      : []),
+    ...(user.isSuperAdmin || hasPermission(user, 'payments:read')
+      ? [
+          {
+            label: 'Lịch sử thanh toán',
+            href: '/payments',
+            hint: 'Giao dịch thanh toán, cổng xử lý và trạng thái từ PSP.',
+          },
+        ]
+      : []),
+    ...(user.isSuperAdmin
+      ? [
+          {
+            label: 'Vai trò & phân quyền',
+            href: '/roles',
+            hint: 'Tạo vai trò, gán quyền và đặt cờ Super Admin.',
+          },
+        ]
+      : []),
+  ];
+
   return [
     {
       label: 'Không gian làm việc',
@@ -98,17 +137,11 @@ export function workspaceNav(user: CurrentUser): WorkspaceNavGroup[] {
           : []),
       ],
     },
-    ...(user.isSuperAdmin
+    ...(adminItems.length > 0
       ? [
           {
             label: 'Quản trị',
-            items: [
-              {
-                label: 'Vai trò & phân quyền',
-                href: '/roles',
-                hint: 'Tạo vai trò, gán quyền và đặt cờ Super Admin.',
-              },
-            ],
+            items: adminItems,
           },
         ]
       : []),

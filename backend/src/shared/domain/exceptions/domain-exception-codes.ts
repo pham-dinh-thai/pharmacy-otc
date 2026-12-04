@@ -164,6 +164,7 @@ export const DOMAIN_EXCEPTION_STATUS = {
 
   // Notifications
   CAN_NOT_SEND_NOTIFICATION: 422,
+  NOTIFICATION_NOT_FOUND: 404,
   OTP_INVALID: 422,
 } as const;
 

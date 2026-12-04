@@ -34,3 +34,15 @@ export function listApiQuery(
 
   return params.toString();
 }
+
+/** Đổi ngày trên input (yyyy-mm-dd) thành mốc ISO đầu/cuối ngày cho API. */
+export function dateBoundary(
+  value: string,
+  boundary: 'start' | 'end',
+): string | undefined {
+  if (!value) return undefined;
+
+  return new Date(
+    `${value}T${boundary === 'start' ? '00:00:00.000' : '23:59:59.999'}`,
+  ).toISOString();
+}

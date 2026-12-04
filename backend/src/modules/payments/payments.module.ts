@@ -5,6 +5,7 @@ import { SecurityModule } from '../../shared/modules/security/security.module';
 import { CreatePaymentHandler } from './application/commands/create-payment/create-payment.handler';
 import { HandlePaymentIpnHandler } from './application/commands/handle-payment-ipn/handle-payment-ipn.handler';
 import { GetPaymentGatewayHandler } from './application/queries/get-payment-gateway/get-payment-gateway.handler';
+import { ListPaymentsHandler } from './application/queries/list-payments/list-payments.handler';
 import { PAYMENTS_REPOSITORY } from './domain/payments.repository';
 import { MikroPayment } from './infrastructure/entities/mikro-payment.entity';
 import { MikroPaymentsRepository } from './infrastructure/repositories/mikro-payments.repository';
@@ -24,6 +25,7 @@ import { SepayIpnGuard } from './presentation/payments/sepay-ipn.guard';
     { provide: PAYMENTS_REPOSITORY, useClass: MikroPaymentsRepository },
     CreatePaymentHandler,
     GetPaymentGatewayHandler,
+    ListPaymentsHandler,
     HandlePaymentIpnHandler,
     SepayIpnGuard,
     SepayIpnValidator,
