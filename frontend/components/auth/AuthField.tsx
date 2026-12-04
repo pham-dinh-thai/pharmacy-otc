@@ -8,6 +8,10 @@ export function AuthField({
   placeholder,
   required = false,
   minLength,
+  maxLength,
+  inputMode,
+  pattern,
+  defaultValue,
 }: {
   label: string;
   name: string;
@@ -16,6 +20,10 @@ export function AuthField({
   placeholder?: string;
   required?: boolean;
   minLength?: number;
+  maxLength?: number;
+  inputMode?: 'text' | 'numeric';
+  pattern?: string;
+  defaultValue?: string;
 }) {
   return (
     <div>
@@ -32,6 +40,7 @@ export function AuthField({
           placeholder={placeholder}
           required={required}
           minLength={minLength}
+          maxLength={maxLength}
         />
       ) : (
         <input
@@ -42,6 +51,10 @@ export function AuthField({
           placeholder={placeholder}
           required={required}
           minLength={minLength}
+          maxLength={maxLength}
+          inputMode={inputMode}
+          pattern={pattern}
+          defaultValue={defaultValue}
           className="w-full border border-rule bg-paper px-3 py-2.5 text-[14px] placeholder:text-muted/60 focus:border-ink"
         />
       )}

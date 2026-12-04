@@ -25,6 +25,18 @@ trực tiếp email provider mà dispatch `PasswordResetNotifyCommand`.
 Endpoint cũ `PATCH /api/authentication/password/forgot` đã bị xoá; giờ trả
 `404`. Thay vào đó dùng 2 endpoint dưới đây.
 
+### Giao diện
+
+| Bước | Route | Nội dung |
+|---|---|---|
+| 1 | `/forgot-password` | Nhập email đã đăng ký để nhận OTP |
+| 2 | `/forgot-password/verify?email=…` | Nhập OTP, mật khẩu mới và xác nhận; có nút gửi lại mã |
+
+Trang đăng nhập có link “Quên mật khẩu?”. Đặt lại thành công chuyển về
+`/login?passwordChanged=1` để đăng nhập bằng mật khẩu mới. Lỗi backend được
+map thành thông báo tiếng Việt theo `code` (`OTP_INVALID`, `INVALID_PASSWORD`,
+`CAN_NOT_SEND_NOTIFICATION`, rate limit 429).
+
 ## 2. API
 
 Base prefix: `/api/authentication`.
@@ -195,4 +207,3 @@ Mẫu request: [`backend/requests/authentication.http`](../backend/requests/auth
 - Gửi email thất bại vẫn để OTP trong Redis đến hết TTL (không có retry/job dọn).
 - OTP bị xoá ngay cả khi account không tìm thấy hoặc đã bị vô hiệu hoá; thực tế
   hiếm vì bước request đã kiểm tra user tồn tại.
-- Chưa có giao diện người dùng cho luồng này; mới chỉ có API và file request mẫu.

@@ -39,7 +39,7 @@
 | FR-AUTH-03 | Làm mới access token bằng refresh token trong cookie | ✅ |
 | FR-AUTH-04 | Đăng xuất, thu hồi refresh token | ✅ |
 | FR-AUTH-05 | Giới hạn số lần đăng nhập sai/rate limit | 🟡 có rate limit theo email; chưa đếm riêng lần sai |
-| FR-AUTH-06 | Quên/đổi mật khẩu qua email | ✅ OTP 5 phút, dùng 1 lần; xem [password-reset.md](password-reset.md) |
+| FR-AUTH-06 | Quên/đổi mật khẩu qua email | ✅ OTP 5 phút, dùng 1 lần; UI `/forgot-password` → `/forgot-password/verify`; xem [password-reset.md](password-reset.md) |
 | FR-AUTH-07 | Ghi audit cho đăng ký/đăng nhập/đổi mật khẩu | ✅ |
 
 **Quy tắc**
