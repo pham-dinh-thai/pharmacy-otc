@@ -76,7 +76,7 @@ tiết: [password-reset.md](password-reset.md).
 | FR-RBAC-04 | Cấp/thu permission cho role | ✅ |
 | FR-RBAC-05 | Đặt/bỏ cờ Super Admin | ✅ |
 | FR-RBAC-06 | Chặn endpoint theo permission | ✅ |
-| FR-RBAC-07 | Seed role mặc định (quản trị, kho, kế toán…) | ⬜ |
+| FR-RBAC-07 | Seed role mặc định (quản trị, kho, kế toán…) | ✅ Migration `20261204000000_seed_default_roles`: Quản trị viên, Dược sĩ, Nhân viên kho, Kế toán, Nhân viên bán hàng |
 | FR-RBAC-08 | Phân trang và lọc danh sách role (tên, Super Admin, trạng thái xoá mềm), chọn 10/20/50 bản ghi mỗi trang | ✅ |
 
 **Quy tắc**

@@ -13,7 +13,7 @@
 | NFR-SEC-04 | Phân quyền theo permission ở mọi endpoint nghiệp vụ | `AuthGuard` + `PermissionsGuard` | ✅ |
 | NFR-SEC-05 | Chống mass assignment/field lạ | `ValidationPipe` với `whitelist`, `forbidNonWhitelisted` | ✅ |
 | NFR-SEC-06 | Security headers | `app.useSecurityHeaders()` | ✅ |
-| NFR-SEC-07 | Không lưu credential trong repo | `.env` gitignored; không có seeder chứa mật khẩu | ✅ |
+| NFR-SEC-07 | Không lưu credential trong repo | `.env` gitignored; seeder role không chứa tài khoản/mật khẩu | ✅ |
 | NFR-SEC-08 | Rate limit đăng nhập/API | `RateLimitGuard`: register 5, login 10, reset 5 request/60s theo email | ✅ |
 | NFR-SEC-09 | CORS chỉ cho origin tin cậy | Chưa cấu hình | ⬜ |
 | NFR-SEC-10 | HTTPS bắt buộc khi triển khai | Thuộc hạ tầng | ⬜ |
@@ -129,7 +129,9 @@
 - **Không dùng `decimal`/float** cho tiền; mọi phép tính tiền dùng `bigint`.
 - **Không cache** ở phiên bản hiện tại; đọc thẳng PostgreSQL.
 - **Không có frontend** trong repo này; API là backend.
-- **Không có seeder**; DB mới cần tạo dữ liệu quản trị thủ công một lần.
+- **Seeder chỉ chứa role** (`20261204000000_seed_default_roles`); không seed
+  tài khoản hay mật khẩu. DB mới vẫn cần tạo tài khoản quản trị đầu tiên thủ
+  công một lần.
 - **Thời gian**: lưu `timestamptz`; ngày hạn dùng lưu `date`.
 
 ## 10. Tiêu chí kiểm chứng

@@ -78,9 +78,12 @@ thẳng port 80. Không dùng được trên Docker Desktop (macOS/Windows).
 
 ### Tài khoản quản trị
 
-Repo **không chứa seeder/tài khoản mặc định**. Sau khi migrate DB rỗng, cần tạo
-tài khoản quản trị một lần bằng công cụ DB hoặc script chạy ngoài repo, rồi gán
-role Super Admin. Không commit thông tin đăng nhập vào repository.
+Repo **không chứa tài khoản hoặc mật khẩu mặc định**. Migration
+`20261204000000_seed_default_roles` seed sẵn 5 role nghiệp vụ: Quản trị viên,
+Dược sĩ, Nhân viên kho, Kế toán, Nhân viên bán hàng. Role `Super Admin` và tài
+khoản quản trị đầu tiên vẫn phải tạo thủ công một lần bằng công cụ DB hoặc
+script chạy ngoài repo, rồi gán role Super Admin cho tài khoản đó. Không commit
+thông tin đăng nhập vào repository.
 
 ### Ghi audit
 

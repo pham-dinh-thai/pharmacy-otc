@@ -227,6 +227,11 @@ Hồ sơ khách hàng tối giản, tạo cùng lúc với đăng ký.
 | `is_super_admin` | boolean | Bỏ qua kiểm tra quyền |
 | `version` | int | Optimistic lock |
 | `created_at`, `updated_at` | timestamptz | |
+| `deleted_at` | timestamptz null | Soft delete |
+
+Migration `20261204000000_seed_default_roles` seed 5 role nghiệp vụ (Quản trị
+viên, Dược sĩ, Nhân viên kho, Kế toán, Nhân viên bán hàng) nếu chưa có role
+cùng tên. Role `Super Admin` vẫn tạo thủ công.
 
 ### `products`
 
