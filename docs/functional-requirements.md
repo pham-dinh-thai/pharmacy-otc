@@ -16,8 +16,8 @@
 |---|---|---|
 | Authentication | ✅ | Đăng ký/đăng nhập/refresh/logout, đổi mật khẩu và reset qua OTP |
 | Authorization (RBAC) | ✅ | Role, permission, super admin |
-| Users | 🟡 | Tạo kèm account, đổi email, gán/bỏ role qua nhân viên; thiếu list/detail, xoá khách hàng chưa vô hiệu hoá account |
-| Customers | 🟡 | Tự tạo khi đăng ký; thiếu hồ sơ/địa chỉ/API |
+| Users | 🟡 | Tạo kèm account, đổi email, gán/bỏ role qua nhân viên; vô hiệu hoá/khôi phục account theo vòng đời nhân viên/khách hàng; thiếu list/detail |
+| Customers | ✅ | Tự tạo khi đăng ký; admin tạo/list/detail/sửa/xoá mềm/khôi phục, liên hệ giao hàng; xoá/khôi phục đồng bộ trạng thái tài khoản đăng nhập |
 | Products | ✅ | Tạo/sửa/xoá mềm/khôi phục; SKU, đơn vị, mô tả, ảnh, cảnh báo; N-N với danh mục. Hạn dùng nằm ở lô/phiếu nhập |
 | Categories | ✅ | Tạo/sửa/xoá mềm/khôi phục, slug tự sinh, liên kết N-N với sản phẩm |
 | Suppliers | ✅ | Tạo/list/sửa/xoá/khôi phục |
@@ -95,7 +95,7 @@ tiết: [password-reset.md](password-reset.md).
 | FR-USER-03 | Gán role cho người dùng | ✅ `POST /employees/:id/roles` (employee-centric) và `POST /users/:id/roles` |
 | FR-USER-04 | Bỏ role khỏi người dùng | ✅ `DELETE /employees/:id/roles/:roleId` và `DELETE /users/:id/roles/:roleId` |
 | FR-USER-05 | Danh sách/chi tiết người dùng | ⬜ (có permission `users:read`; hồ sơ hiển thị qua nhân viên) |
-| FR-USER-06 | Vô hiệu hoá/xoá người dùng | 🟡 nghỉ việc nhân viên vô hiệu hoá tài khoản; xoá khách hàng chưa vô hiệu hoá tài khoản |
+| FR-USER-06 | Vô hiệu hoá/xoá người dùng | ✅ nghỉ việc nhân viên vô hiệu hoá tài khoản; xoá khách hàng vô hiệu hoá tài khoản, khôi phục khách hàng kích hoạt lại tài khoản |
 | FR-USER-07 | Cấp tài khoản/mật khẩu ban đầu hoặc lời mời | ✅ tạo nhân viên/khách hàng tạo kèm account, mật khẩu ban đầu và `mustChangePassword`; `POST /users` thô vẫn chỉ tạo user |
 | FR-HR-01 | Phân trang và lọc danh sách phòng ban (tên, trạng thái xoá mềm), chọn 10/20/50 bản ghi mỗi trang | ✅ |
 | FR-HR-02 | Phân trang và lọc danh sách nhân viên (tên/email, phòng ban, chức danh, trạng thái), chọn 10/20/50 bản ghi mỗi trang | ✅ |

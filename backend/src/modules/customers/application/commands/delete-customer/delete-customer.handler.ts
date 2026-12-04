@@ -16,6 +16,7 @@ import {
 import { RecordAuditLogCommand } from '../../../../audit-logs/application/commands/record-audit-log/record-audit-log.command';
 import { recordAuditProps } from '../../../../audit-logs/application/record-audit-log-props';
 import { EntityType } from '../../../../audit-logs/domain/enums/entity-type.enum';
+import { DeactivateUserCommand } from '../../../../users/application/commands/deactivate-user/deactivate-user.command';
 
 @CommandHandler(DeleteCustomerCommand)
 export class DeleteCustomerHandler implements ICommandHandler<DeleteCustomerCommand> {
@@ -47,6 +48,13 @@ export class DeleteCustomerHandler implements ICommandHandler<DeleteCustomerComm
 
       customer.softDelete();
       await this.customersRepository.update(customer);
+
+      // A deleted customer must not be able to sign in with an old session or
+      // password. The users module keeps this idempotent for customers
+      // without an account.
+      await this.commandBus.execute(
+        new DeactivateUserCommand(customer.getUserId(), command.headers),
+      );
 
       await this.commandBus.execute(
         new RecordAuditLogCommand(

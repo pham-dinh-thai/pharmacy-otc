@@ -72,6 +72,16 @@ export class Account {
     this.updatedAt = new Date();
   }
 
+  public reactivate(): void {
+    if (this.isActive) {
+      return;
+    }
+
+    this.isActive = true;
+
+    this.updatedAt = new Date();
+  }
+
   public async restorePassword(newPassword: string): Promise<void> {
     this.password = await Password.fromPlainText(newPassword);
 

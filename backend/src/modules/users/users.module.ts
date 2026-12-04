@@ -17,6 +17,7 @@ import { SecurityModule } from '../../shared/modules/security/security.module';
 import { GetUserRoleIdsHandler } from './application/queries/get-user-role-ids/get-user-role-ids.handler';
 import { AuthenticationModule } from '../authentication/authentication.module';
 import { DeactivateUserHandler } from './application/commands/deactivate-user/deactivate-user.handler';
+import { ReactivateUserHandler } from './application/commands/reactivate-user/reactivate-user.handler';
 import { IsUserExistsByEmailHandler } from './application/queries/is-user-exists-by-email/exists-by-email.handler';
 
 @Module({
@@ -39,6 +40,7 @@ import { IsUserExistsByEmailHandler } from './application/queries/is-user-exists
     RemoveRoleHandler,
     GetUserRoleIdsHandler,
     DeactivateUserHandler,
+    ReactivateUserHandler,
     IsUserExistsByEmailHandler,
   ],
   exports: [USERS_REPOSITORY, CreateUserService],
