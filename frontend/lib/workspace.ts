@@ -117,6 +117,17 @@ export function workspaceNav(user: CurrentUser): WorkspaceNavGroup[] {
               },
             ]
           : []),
+        ...(user.isSuperAdmin ||
+        hasPermission(user, 'reports:view_sales') ||
+        hasPermission(user, 'reports:view_inventory')
+          ? [
+              {
+                label: 'Báo cáo',
+                href: '/reports',
+                hint: 'Doanh thu, lợi nhuận gộp, giá trị tồn và hàng cận hạn.',
+              },
+            ]
+          : []),
         ...(user.isSuperAdmin || hasPermission(user, 'customers:read')
           ? [
               {

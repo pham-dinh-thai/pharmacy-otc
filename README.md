@@ -40,7 +40,7 @@ Hệ thống bán thuốc không kê đơn (OTC) — đồ án demo backend vớ
 | `expenses` | ✅ | Tạo/list/detail/sửa lúc chờ duyệt, duyệt/trả NCC/chi/huỷ phiếu chi |
 | `audit-logs` | ✅ | Ghi trong cùng transaction nghiệp vụ, tra cứu theo actor/entity/thời gian |
 | `payments` | 🟡 | Tạo payment, nhận IPN SePay, tra cứu lịch sử giao dịch; chưa có ledger |
-| `reports` | ⬜ | Chưa triển khai |
+| `reports` | ✅ | Doanh thu/lợi nhuận gộp, tồn kho/giá trị tồn, cận hạn/hết hạn và xuất CSV |
 
 Ledger mới ở mức thiết kế, xem `docs/ledger`.
 

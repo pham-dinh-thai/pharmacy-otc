@@ -268,10 +268,24 @@ phòng phẩm, khác.
 
 | Mã | Yêu cầu | Trạng thái |
 |---|---|---|
-| FR-RPT-01 | Báo cáo doanh thu/lợi nhuận gộp | ⬜ |
-| FR-RPT-02 | Báo cáo tồn kho/giá trị tồn | ⬜ |
-| FR-RPT-03 | Báo cáo hàng cận hạn/hết hạn | ⬜ |
-| FR-RPT-04 | Xuất CSV/Excel | ⬜ |
+| FR-RPT-01 | Báo cáo doanh thu/lợi nhuận gộp | ✅ API `/reports/sales`, UI `/reports` |
+| FR-RPT-02 | Báo cáo tồn kho/giá trị tồn | ✅ API `/reports/inventory`, UI `/reports/inventory` |
+| FR-RPT-03 | Báo cáo hàng cận hạn/hết hạn | ✅ API `/reports/expiry`, UI `/reports/expiry` |
+| FR-RPT-04 | Xuất CSV/Excel | ✅ CSV qua `/reports/*/export`; nút tải dùng route handler `/reports/export` |
+
+**Quy tắc**
+
+- Doanh thu chỉ tính đơn `completed`, là tiền hàng (`unit_price × quantity`); phí
+  giao hiển thị riêng và không cộng vào lợi nhuận gộp.
+- Giá vốn lấy từ các lô đã xuất trên `order_lines.issued_batches` nhân
+  `batches.unit_cost`; đơn chưa gán lô không có giá vốn.
+- Ngày/tháng nhóm theo múi giờ `Asia/Ho_Chi_Minh`; tham số `from`/`to` dạng
+  `YYYY-MM-DD`, `to` bao gồm cả ngày đó.
+- Tồn kho và cận hạn chỉ tính lô còn số lượng (`batches.quantity > 0`) của sản
+  phẩm chưa xoá mềm; giá trị tồn dùng giá nhập từng lô.
+- Quyền: doanh thu `reports:view_sales`; tồn kho/cận hạn
+  `reports:view_inventory`; xuất file `reports:export`.
+- CSV dùng UTF-8 có BOM để Excel đọc đúng tiếng Việt.
 
 ## 16. Quy tắc nghiệp vụ xuyên suốt
 
