@@ -163,6 +163,19 @@ export class Customer {
     this.updatedAt = new Date();
   }
 
+  /**
+   * Thay toàn bộ sổ liên hệ giao hàng nhưng giữ nguyên họ tên/ngày sinh.
+   * Dùng cho khách tự quản lý nhiều số điện thoại và địa chỉ.
+   */
+  public replaceContacts(props: {
+    phones: CustomerPhoneInput[];
+    addresses: CustomerAddressInput[];
+  }): void {
+    this.phones = Customer.normalizePhones(props.phones);
+    this.addresses = Customer.normalizeAddresses(props.addresses);
+    this.updatedAt = new Date();
+  }
+
   /** Cập nhật riêng SĐT chính và/hoặc địa chỉ mặc định, giữ các contact khác. */
   public saveDeliveryContact(props: DeliveryContactInput): void {
     const phone = props.phone?.trim();

@@ -116,8 +116,8 @@ Ngoài nhóm chính, hệ thống vẫn phục vụ hai nhóm phụ có hành vi
 
 | Thiếu | Vì sao cần | Trạng thái |
 |---|---|---|
-| Hồ sơ khách hàng (tên, SĐT, ngày sinh) | Giao hàng, liên hệ, tư vấn | ⬜ |
-| Sổ địa chỉ (nhiều địa chỉ) | Giao cho nhà/bố mẹ/văn phòng | ⬜ |
+| Hồ sơ khách hàng (tên, SĐT, ngày sinh) | Giao hàng, liên hệ, tư vấn | 🟡 đã có SĐT/địa chỉ; khách chưa tự sửa tên/ngày sinh |
+| Sổ địa chỉ (nhiều địa chỉ) | Giao cho nhà/bố mẹ/văn phòng | ✅ khách tự quản lý tại `/account` |
 | Đơn hàng | Toàn bộ hành trình mua | ⬜ (module rỗng) |
 | Giỏ hàng | Chọn nhiều sản phẩm | ⬜ |
 | Xem tồn/hạn theo lô cho khách | Giảm lo hàng cận hạn | 🟡 (có dữ liệu, chưa có API) |

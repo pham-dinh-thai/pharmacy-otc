@@ -39,6 +39,18 @@ export class CustomerAddressRequiredException extends DomainException {
   }
 }
 
+export class CustomerPhoneNotFoundException extends DomainException {
+  public constructor(id: string) {
+    super(`Customer phone ${id} not found`, 'CUSTOMER_PHONE_NOT_FOUND');
+  }
+}
+
+export class CustomerAddressNotFoundException extends DomainException {
+  public constructor(id: string) {
+    super(`Customer address ${id} not found`, 'CUSTOMER_ADDRESS_NOT_FOUND');
+  }
+}
+
 export class CustomerDeliveryContactRequiredException extends DomainException {
   public constructor() {
     super(

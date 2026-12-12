@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { CUSTOMER_GENDERS } from '@/lib/customers';
-import { ContactEditor } from './contact-editor';
+import { ContactEditor } from '@/components/customers/ContactEditor';
 
 const LABEL_CLASS = 'block text-[13px] font-medium text-muted';
 const INPUT_CLASS =

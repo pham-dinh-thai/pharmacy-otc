@@ -117,16 +117,16 @@ gồm role chưa bị xoá mềm.
 |---|---|---|
 | FR-CUST-01 | Tự tạo hồ sơ khách khi đăng ký | ✅ |
 | FR-CUST-02 | Hồ sơ: họ tên, SĐT, ngày sinh, giới tính | ✅ |
-| FR-CUST-03 | Sổ địa chỉ giao hàng (nhiều địa chỉ, mặc định) | 🟡 mô hình và quản trị xong; khách tự quản lý chưa |
+| FR-CUST-03 | Sổ địa chỉ giao hàng (nhiều địa chỉ, mặc định) | ✅ khách tự thêm/sửa/xoá nhiều SĐT và địa chỉ tại `/account`, chọn một số/địa chỉ mặc định |
 | FR-CUST-04 | Khách tự xem/sửa hồ sơ | ⬜ |
 | FR-CUST-05 | Quản trị xem/tìm khách hàng | ✅ |
 | FR-CUST-06 | Guest checkout | ⬜ |
-| FR-CUST-07 | Ghi audit thay đổi hồ sơ | ✅ tạo/cập nhật/xoá mềm/khôi phục và liên hệ giao hàng |
+| FR-CUST-07 | Ghi audit thay đổi hồ sơ | ✅ tạo/cập nhật/xoá mềm/khôi phục, liên hệ giao hàng và sổ địa chỉ |
 | FR-CUST-08 | Xoá mềm/khôi phục khách hàng đồng bộ tài khoản đăng nhập | ✅ `DELETE /customers/:id` vô hiệu hoá account, `PATCH /customers/:id/restore` kích hoạt lại |
 
 **Phạm vi đã làm:** đăng ký thu họ tên, email, giới tính, ngày sinh, ít nhất một số điện thoại và một địa chỉ. Quản trị xem danh sách/tìm kiếm theo tên, email hoặc số điện thoại, tạo kèm account (mật khẩu do quản trị đặt, bắt đổi lần đầu), sửa toàn bộ hồ sơ, xoá mềm và khôi phục. Mọi thao tác quản trị cần quyền `customers:read/create/update/delete` (Super Admin được bỏ qua). Danh sách dùng `deleted=all|false|true`, mặc định `all` để vẫn thấy bản ghi đã xoá và nút khôi phục; phân trang 10/20/50.
 
-`customers` liên kết 1-1 với `users` (tên và email lấy từ `users`, không nhân bản), 1-N với `customer_phones` và `customer_addresses`; cờ chính `isPrimary`/`isDefault` được chuẩn hoá về đúng một bản ghi mỗi loại. Khách tự xem/sửa hồ sơ và lịch sử audit ở giao diện người dùng chưa triển khai.
+`customers` liên kết 1-1 với `users` (tên và email lấy từ `users`, không nhân bản), 1-N với `customer_phones` và `customer_addresses`; cờ chính `isPrimary`/`isDefault` được chuẩn hoá về đúng một bản ghi mỗi loại. Khách đăng nhập tự quản lý sổ liên hệ tại `/account` qua `GET /customers/me/contacts` và `PUT /customers/me/contacts` (thay thế toàn bộ danh sách trong một transaction, ghi audit trước/sau); số chính và địa chỉ mặc định được dùng sẵn cho checkout. Khách tự sửa họ tên/ngày sinh và xem lịch sử audit ở giao diện người dùng vẫn chưa triển khai (FR-CUST-04).
 
 ## 7. Products
 

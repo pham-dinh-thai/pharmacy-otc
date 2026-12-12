@@ -5,22 +5,23 @@ import {
   WorkspacePage,
   WorkspaceShell,
 } from '@/components/layout/WorkspaceShell';
+import { ContactEditor } from '@/components/customers/ContactEditor';
 import { FormMessage } from '@/components/roles/FormMessage';
 import { displayName, fetchCurrentUser } from '@/lib/account';
-import { fetchDeliveryContact } from '@/lib/delivery-contact';
-import { saveDeliveryContactAction } from './actions';
+import { fetchMyContacts } from '@/lib/customer-contacts';
+import { replaceContactsAction } from './actions';
 
 const CELL_CLASS = 'bg-paper px-5 py-4';
 const LABEL_CLASS =
   'text-[11px] font-semibold uppercase tracking-[0.16em] text-muted';
 const VALUE_CLASS = 'mt-1 text-[14px]';
-const FIELD_LABEL_CLASS = 'block text-[13px] font-medium text-muted';
-const INPUT_CLASS =
-  'mt-1 w-full border border-rule bg-paper px-3 py-2.5 text-[14px] placeholder:text-muted/60 focus:border-ink';
 
 const MESSAGES: Record<string, string> = {
-  'delivery-missing': 'Nhập ít nhất số điện thoại hoặc địa chỉ giao hàng.',
-  server: 'Không lưu được thông tin giao hàng. Vui lòng thử lại.',
+  missing:
+    'Cần ít nhất một số điện thoại và một địa chỉ giao hàng hợp lệ.',
+  invalid: 'Thông tin liên hệ không hợp lệ. Kiểm tra lại độ dài và nội dung.',
+  notfound: 'Không tìm thấy hồ sơ khách hàng.',
+  server: 'Không lưu được sổ địa chỉ. Vui lòng thử lại.',
 };
 
 type SearchParams = {
@@ -38,12 +39,12 @@ async function AccountContent({
 
   if (!user) redirect('/login?next=/account');
 
-  const contact = await fetchDeliveryContact();
+  const contacts = await fetchMyContacts();
 
   const message = params.error
     ? (MESSAGES[params.error] ?? MESSAGES.server)
-    : params.updated === 'delivery'
-      ? 'Đã lưu thông tin giao hàng.'
+    : params.updated === 'contacts'
+      ? 'Đã lưu sổ địa chỉ giao hàng.'
       : undefined;
 
   return (
@@ -51,7 +52,7 @@ async function AccountContent({
       <WorkspacePage
         eyebrow="Tài khoản"
         title={displayName(user)}
-        intro="Thông tin đăng nhập, quyền và địa chỉ giao hàng của bạn."
+        intro="Thông tin đăng nhập, quyền và sổ địa chỉ giao hàng của bạn."
       >
         <dl className="grid max-w-[620px] grid-cols-1 gap-px border border-rule bg-rule sm:grid-cols-2">
           <div className={CELL_CLASS}>
@@ -81,51 +82,39 @@ async function AccountContent({
           </div>
         </dl>
 
-        <section className="mt-10 max-w-[620px] border-t border-rule pt-6">
-          <h2 className="text-[15px] font-semibold">Thông tin giao hàng</h2>
-          <p className="mt-1 text-[13px] text-muted">
-            Lưu riêng cho lần đặt hàng. Có thể lưu chỉ số điện thoại, chỉ địa
-            chỉ, hoặc cả hai.
+        <section className="mt-10 border-t border-rule pt-6">
+          <h2 className="text-[15px] font-semibold">
+            Sổ địa chỉ giao hàng
+          </h2>
+          <p className="mt-1 max-w-[620px] text-[13px] text-muted">
+            Thêm, sửa hoặc xoá nhiều số điện thoại và địa chỉ. Số chính và địa
+            chỉ mặc định được dùng sẵn khi thanh toán; vẫn có thể đổi riêng cho
+            từng đơn.
           </p>
 
-          <div className="mt-5">
+          <div className="mt-5 max-w-[720px]">
             <FormMessage
               message={message}
-              tone={params.updated === 'delivery' && !params.error ? 'success' : 'error'}
+              tone={
+                params.updated === 'contacts' && !params.error
+                  ? 'success'
+                  : 'error'
+              }
             />
           </div>
 
-          <form action={saveDeliveryContactAction} className="mt-2 grid gap-4">
-            <label className={FIELD_LABEL_CLASS}>
-              Số điện thoại giao hàng
-              <input
-                name="phone"
-                type="tel"
-                maxLength={30}
-                defaultValue={contact.phone ?? ''}
-                placeholder="0901234567"
-                className={INPUT_CLASS}
-              />
-            </label>
+          <form action={replaceContactsAction} className="mt-2 max-w-[720px]">
+            <ContactEditor
+              phones={contacts.phones}
+              addresses={contacts.addresses}
+            />
 
-            <label className={FIELD_LABEL_CLASS}>
-              Địa chỉ giao hàng
-              <textarea
-                name="address"
-                rows={3}
-                maxLength={500}
-                defaultValue={contact.address ?? ''}
-                placeholder="Số nhà, tên đường, phường/quận, thành phố"
-                className={`${INPUT_CLASS} resize-y`}
-              />
-            </label>
-
-            <div>
+            <div className="mt-6">
               <button
                 type="submit"
                 className="border border-ink bg-ink px-5 py-2.5 text-[13px] font-semibold text-paper hover:bg-accent"
               >
-                Lưu thông tin giao hàng
+                Lưu sổ địa chỉ
               </button>
             </div>
           </form>
