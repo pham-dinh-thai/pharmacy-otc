@@ -71,7 +71,7 @@ quyền có thể chỉnh lại qua API sau khi seed:
 
 - Đăng ký, đăng nhập, làm mới phiên.
 - Xem danh mục, tìm sản phẩm, xem chi tiết và hạn dùng (kế hoạch).
-- Quản lý hồ sơ/địa chỉ (kế hoạch).
+- Quản lý sổ số điện thoại/địa chỉ giao hàng (đã có tại `/account`); sửa họ tên/ngày sinh (kế hoạch).
 - Đặt hàng, theo dõi đơn, huỷ đơn (kế hoạch).
 - Xem lịch sử mua, mua lại (kế hoạch).
 

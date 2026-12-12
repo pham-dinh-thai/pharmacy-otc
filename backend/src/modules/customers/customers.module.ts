@@ -18,7 +18,9 @@ import { RestoreCustomerHandler } from './application/commands/restore-customer/
 import { GetCustomerHandler } from './application/queries/get-customer/get-customer.handler';
 import { GetCustomersHandler } from './application/queries/get-customers/get-customers.handler';
 import { SaveCustomerDeliveryContactHandler } from './application/commands/save-customer-delivery-contact/save-customer-delivery-contact.handler';
+import { ReplaceMyContactsHandler } from './application/commands/replace-my-contacts/replace-my-contacts.handler';
 import { GetMyDeliveryContactHandler } from './application/queries/get-my-delivery-contact/get-my-delivery-contact.handler';
+import { GetMyContactsHandler } from './application/queries/get-my-contacts/get-my-contacts.handler';
 
 @Module({
   imports: [
@@ -43,7 +45,9 @@ import { GetMyDeliveryContactHandler } from './application/queries/get-my-delive
     GetCustomerHandler,
     GetCustomersHandler,
     SaveCustomerDeliveryContactHandler,
+    ReplaceMyContactsHandler,
     GetMyDeliveryContactHandler,
+    GetMyContactsHandler,
   ],
   exports: [CUSTOMERS_REPOSITORY],
 })

@@ -92,6 +92,15 @@ export default function LoginPage({
           required
         />
 
+        <div className="-mt-2 text-right">
+          <Link
+            href="/forgot-password"
+            className="text-[13px] text-muted underline decoration-rule underline-offset-4 hover:text-accent"
+          >
+            Quên mật khẩu?
+          </Link>
+        </div>
+
         <button
           type="submit"
           className="w-full bg-accent py-3 text-[13px] font-semibold text-paper transition-colors hover:bg-ink"

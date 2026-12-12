@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -27,11 +28,15 @@ import { RestoreCustomerCommand } from '../../application/commands/restore-custo
 import { GetCustomerQuery } from '../../application/queries/get-customer/get-customer.query';
 import { GetCustomersQuery } from '../../application/queries/get-customers/get-customers.query';
 import { GetMyDeliveryContactQuery } from '../../application/queries/get-my-delivery-contact/get-my-delivery-contact.query';
+import { GetMyContactsQuery } from '../../application/queries/get-my-contacts/get-my-contacts.query';
+import { MyContactsReadModel } from '../../application/queries/my-contacts.read-model';
 import { SaveCustomerDeliveryContactCommand } from '../../application/commands/save-customer-delivery-contact/save-customer-delivery-contact.command';
+import { ReplaceMyContactsCommand } from '../../application/commands/replace-my-contacts/replace-my-contacts.command';
 import { CreateCustomerRequest } from './requests/create-customer.request';
 import { UpdateCustomerRequest } from './requests/update-customer.request';
 import { ListCustomersRequest } from './requests/list-customers.request';
 import { SaveCustomerDeliveryContactRequest } from './requests/save-customer-delivery-contact.request';
+import { ReplaceMyContactsRequest } from './requests/replace-my-contacts.request';
 
 @Controller('customers')
 @UseGuards(AuthGuard, PermissionsGuard)
@@ -76,6 +81,28 @@ export class CustomersController {
         headers.actorId,
         request.phone ?? null,
         request.address ?? null,
+        headers,
+      ),
+    );
+  }
+
+  @Get('me/contacts')
+  public getMyContacts(
+    @ActorContext() headers: ActorHeaders,
+  ): Promise<MyContactsReadModel> {
+    return this.queryBus.execute(new GetMyContactsQuery(headers.actorId));
+  }
+
+  @Put('me/contacts')
+  public replaceMyContacts(
+    @Body() request: ReplaceMyContactsRequest,
+    @ActorContext() headers: ActorHeaders,
+  ): Promise<{ id: string }> {
+    return this.commandBus.execute(
+      new ReplaceMyContactsCommand(
+        headers.actorId,
+        request.phones,
+        request.addresses,
         headers,
       ),
     );

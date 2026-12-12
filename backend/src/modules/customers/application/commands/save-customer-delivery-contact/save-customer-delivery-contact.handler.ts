@@ -13,12 +13,10 @@ import {
 import { CustomerAlreadyDeletedException } from '../../../domain/exceptions/customer.exceptions';
 import { RecordAuditLogCommand } from '../../../../audit-logs/application/commands/record-audit-log/record-audit-log.command';
 import { recordAuditProps } from '../../../../audit-logs/application/record-audit-log-props';
+import { customerContactsSnapshot } from '../../customer-contacts-snapshot';
 import { SaveCustomerDeliveryContactCommand } from './save-customer-delivery-contact.command';
 
-const snapshot = (customer: Customer) => ({
-  phones: customer.getPhones().map((phone) => phone.getPhone()),
-  addresses: customer.getAddresses().map((address) => address.getAddress()),
-});
+const snapshot = (customer: Customer) => customerContactsSnapshot(customer);
 
 @CommandHandler(SaveCustomerDeliveryContactCommand)
 export class SaveCustomerDeliveryContactHandler implements ICommandHandler<SaveCustomerDeliveryContactCommand> {

@@ -11,6 +11,9 @@ import { GetCustomerQuery } from '../../application/queries/get-customer/get-cus
 import { GetMyDeliveryContactQuery } from '../../application/queries/get-my-delivery-contact/get-my-delivery-contact.query';
 import { CreateCustomerByAdminCommand } from '../../application/commands/create-customer-by-admin/create-customer-by-admin.command';
 import { SaveCustomerDeliveryContactCommand } from '../../application/commands/save-customer-delivery-contact/save-customer-delivery-contact.command';
+import { ReplaceMyContactsCommand } from '../../application/commands/replace-my-contacts/replace-my-contacts.command';
+import { GetMyContactsQuery } from '../../application/queries/get-my-contacts/get-my-contacts.query';
+import { ReplaceMyContactsRequest } from './requests/replace-my-contacts.request';
 import { UpdateCustomerCommand } from '../../application/commands/update-customer/update-customer.command';
 import { DeleteCustomerCommand } from '../../application/commands/delete-customer/delete-customer.command';
 import { RestoreCustomerCommand } from '../../application/commands/restore-customer/restore-customer.command';
@@ -162,6 +165,45 @@ describe('CustomersController', () => {
         headers.actorId,
         '0901234567',
         null,
+        headers,
+      ),
+    );
+  });
+
+  it('reads the authenticated customer contact book', async () => {
+    const contacts = {
+      phones: [
+        { id: 'phone-1', phone: '0901234567', isPrimary: true },
+        { id: 'phone-2', phone: '0912345678', isPrimary: false },
+      ],
+      addresses: [
+        { id: 'address-1', address: '12 Nguyễn Huệ', isDefault: true },
+      ],
+    };
+    queryExecute.mockResolvedValue(contacts);
+
+    const result = await controller.getMyContacts(headers);
+
+    expect(queryExecute).toHaveBeenCalledWith(
+      new GetMyContactsQuery(headers.actorId),
+    );
+    expect(result).toEqual(contacts);
+  });
+
+  it('replaces the authenticated customer contact book', async () => {
+    commandExecute.mockResolvedValue({ id: CUSTOMER_ID });
+    const request = Object.assign(new ReplaceMyContactsRequest(), {
+      phones: profile.phones,
+      addresses: profile.addresses,
+    });
+
+    await controller.replaceMyContacts(request, headers);
+
+    expect(commandExecute).toHaveBeenCalledWith(
+      new ReplaceMyContactsCommand(
+        headers.actorId,
+        profile.phones,
+        profile.addresses,
         headers,
       ),
     );
