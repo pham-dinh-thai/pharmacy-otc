@@ -92,12 +92,13 @@ describe('Batch', () => {
       );
     });
 
-    it('allows issuing all remaining stock', () => {
+    it('allows issuing all remaining stock and marks the batch out', () => {
       const batch = createBatch({ quantity: 10 });
 
       batch.issue(10);
 
       expect(batch.getQuantity()).toBe(0);
+      expect(batch.getStatus()).toBe(BatchStatus.OUT);
     });
 
     it('rejects issuing more than available and keeps stock unchanged', () => {
@@ -122,6 +123,65 @@ describe('Batch', () => {
     );
   });
 
+  describe('receive', () => {
+    it('reactivates an out batch when stock is returned before expiry', () => {
+      const batch = createBatch({
+        quantity: 0,
+        status: BatchStatus.OUT,
+        expiresAt: new Date('2030-01-01T00:00:00.000Z'),
+      });
+
+      batch.receive(3);
+
+      expect(batch.getQuantity()).toBe(3);
+      expect(batch.getStatus()).toBe(BatchStatus.ACTIVE);
+    });
+
+    it('keeps an expired batch expired when stock is returned', () => {
+      const batch = createBatch({
+        quantity: 0,
+        status: BatchStatus.OUT,
+        expiresAt: new Date('2020-01-01T00:00:00.000Z'),
+      });
+
+      batch.receive(3);
+
+      expect(batch.getQuantity()).toBe(3);
+      expect(batch.getStatus()).toBe(BatchStatus.EXPIRED);
+    });
+  });
+
+  describe('refreshStatus', () => {
+    it('expires a batch that has passed its expiry date', () => {
+      const batch = createBatch({
+        quantity: 5,
+        status: BatchStatus.ACTIVE,
+        expiresAt: new Date('2026-12-01T00:00:00.000Z'),
+      });
+
+      batch.refreshStatus(new Date('2026-12-12T05:00:00.000Z'));
+
+      expect(batch.getStatus()).toBe(BatchStatus.EXPIRED);
+    });
+
+    it('does not change updatedAt when the status is already correct', () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+
+      const batch = createBatch({
+        quantity: 5,
+        status: BatchStatus.ACTIVE,
+        expiresAt: new Date('2030-01-01T00:00:00.000Z'),
+      });
+      const updatedAt = batch.getUpdatedAt();
+
+      jest.setSystemTime(new Date('2026-01-02T00:00:00.000Z'));
+      batch.refreshStatus();
+
+      expect(batch.getUpdatedAt()).toEqual(updatedAt);
+    });
+  });
+
   describe('reconcile', () => {
     it('overwrites stock with counted quantity when counted is higher', () => {
       const batch = createBatch({ quantity: 10 });
@@ -139,12 +199,25 @@ describe('Batch', () => {
       expect(batch.getQuantity()).toBe(2);
     });
 
-    it('accepts zero counted quantity', () => {
+    it('accepts zero counted quantity and marks the batch out', () => {
       const batch = createBatch({ quantity: 10 });
 
       batch.reconcile(0);
 
       expect(batch.getQuantity()).toBe(0);
+      expect(batch.getStatus()).toBe(BatchStatus.OUT);
+    });
+
+    it('marks a counted batch expired when its expiry date has passed', () => {
+      const batch = createBatch({
+        quantity: 10,
+        expiresAt: new Date('2020-01-01T00:00:00.000Z'),
+      });
+
+      batch.reconcile(5);
+
+      expect(batch.getQuantity()).toBe(5);
+      expect(batch.getStatus()).toBe(BatchStatus.EXPIRED);
     });
 
     it('updates updatedAt', () => {

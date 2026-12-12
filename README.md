@@ -35,7 +35,7 @@ Hệ thống bán thuốc không kê đơn (OTC) — đồ án demo backend vớ
 | `products` | 🟡 | CRUD, SKU, đơn vị, mô tả, ảnh, cảnh báo, N-N danh mục; thiếu danh mục công khai và lọc khoảng giá trên UI |
 | `suppliers` | ✅ | Tạo/list/sửa/ngưng/kích hoạt |
 | `goods-receipts` | 🟡 | Tạo/list/detail/xác nhận/huỷ phiếu nhập; chưa sửa phiếu `pending` |
-| `inventories` | 🟡 | Lô, tồn kho, xuất/kiểm kê, cảnh báo tồn thấp/lô cận hạn; chưa tự chuyển trạng thái lô |
+| `inventories` | ✅ | Lô, tồn kho, xuất/kiểm kê, cảnh báo tồn thấp/lô cận hạn, tự đồng bộ trạng thái lô và chặn xuất lô hết hạn |
 | `orders` | 🟡 | Tạo đơn, tồn kho FEFO, khách xem/huỷ/mua lại, admin xử lý đơn; lịch sử thao tác đầy đủ ở audit log |
 | `expenses` | ✅ | Tạo/list/detail/sửa lúc chờ duyệt, duyệt/trả NCC/chi/huỷ phiếu chi |
 | `audit-logs` | ✅ | Ghi trong cùng transaction nghiệp vụ, tra cứu theo actor/entity/thời gian |

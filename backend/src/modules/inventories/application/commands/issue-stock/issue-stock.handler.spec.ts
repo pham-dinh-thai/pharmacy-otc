@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { CommandBus } from '@nestjs/cqrs';
 import type { IUnitOfWork } from '../../../../../shared/modules/unit-of-work/unit-of-work';
 import { systemActorHeaders } from '../../../../../shared/types/actor-headers';
@@ -100,6 +100,10 @@ const setup = (inventory: Inventory | null) => {
 };
 
 describe('IssueStockHandler', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it('issues FEFO across usable batches and records one audit log per batch', async () => {
     const inventory = createInventory();
     const { handler, findByProductId, save, run, execute } = setup(inventory);
@@ -155,7 +159,7 @@ describe('IssueStockHandler', () => {
         lotNumber: `LOT-${EARLY_ID.slice(0, 3)}`,
         quantity: 0,
         unitCost: '2500',
-        status: BatchStatus.ACTIVE,
+        status: BatchStatus.OUT,
         expiresAt: EARLY_EXPIRES_AT.toISOString(),
       },
       metadata: { batchId: EARLY_ID },
@@ -172,6 +176,29 @@ describe('IssueStockHandler', () => {
       }),
       metadata: { batchId: LATER_ID },
     });
+  });
+
+  it('allows issuing a batch that expires today', async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-12-12T05:00:00.000Z'));
+
+    const todayId = '66666666-6666-4666-8666-666666666666';
+    const inventory = Inventory.fromPersistent(PRODUCT_ID, [
+      batch(todayId, 5, new Date('2026-12-12T00:00:00.000Z')),
+    ]);
+    const { handler, save, execute } = setup(inventory);
+
+    const result = await handler.execute(
+      new IssueStockCommand(PRODUCT_ID, 5, headers),
+    );
+
+    expect(result).toEqual({
+      productId: PRODUCT_ID,
+      issued: [{ batchId: todayId, quantity: 5 }],
+    });
+    expect(inventory.getBatches()[0].getStatus()).toBe(BatchStatus.OUT);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(execute).toHaveBeenCalledTimes(1);
   });
 
   it('rejects issuing more than available usable stock without saving', async () => {

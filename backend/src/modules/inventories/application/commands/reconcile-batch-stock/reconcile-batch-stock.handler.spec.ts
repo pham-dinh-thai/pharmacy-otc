@@ -39,14 +39,17 @@ type Save = (inventory: Inventory) => Promise<Inventory>;
 
 type Run = (work: () => Promise<unknown>) => Promise<unknown>;
 
-const createInventory = (quantity: number): Inventory => {
+const createInventory = (
+  quantity: number,
+  expiresAt = EXPIRES_AT,
+): Inventory => {
   const batch = Batch.create({
     lotNumber: 'LOT-001',
     productId: PRODUCT_ID,
     quantity,
     unitCost: '2500',
     status: BatchStatus.ACTIVE,
-    expiresAt: EXPIRES_AT,
+    expiresAt,
     createdBy: CREATED_BY,
   });
 
@@ -67,6 +70,7 @@ const setup = (inventory: Inventory | null) => {
     findByProductId,
     findBatchesPage: jest.fn<IInventoriesRepository['findBatchesPage']>(),
     findBatchById: jest.fn<IInventoriesRepository['findBatchById']>(),
+    syncBatchStatuses: jest.fn<IInventoriesRepository['syncBatchStatuses']>(),
     findInventorySummaryPage:
       jest.fn<IInventoriesRepository['findInventorySummaryPage']>(),
     findAlerts: jest.fn<IInventoriesRepository['findAlerts']>(),
@@ -144,6 +148,21 @@ describe('ReconcileBatchStockHandler', () => {
 
     expect(result).toBe(0);
     expect(inventory.getBatches()[0].getQuantity()).toBe(0);
+    expect(inventory.getBatches()[0].getStatus()).toBe(BatchStatus.OUT);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps an expired batch expired after counting stock', async () => {
+    const inventory = createInventory(10, new Date('2020-01-01T00:00:00.000Z'));
+    const batchId = inventory.getBatches()[0].getId();
+    const { handler, save } = setup(inventory);
+
+    const result = await handler.execute(
+      new ReconcileBatchStockCommand(PRODUCT_ID, batchId, 4, headers),
+    );
+
+    expect(result).toBe(4);
+    expect(inventory.getBatches()[0].getStatus()).toBe(BatchStatus.EXPIRED);
     expect(save).toHaveBeenCalledTimes(1);
   });
 

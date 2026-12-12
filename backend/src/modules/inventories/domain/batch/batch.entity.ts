@@ -1,5 +1,6 @@
 import { Id } from '../../../../shared/domain/value-objects/id.value-object';
 import { BatchStatus } from './batch-status.enum';
+import { isExpiredDate, resolveBatchStatus } from './batch-expiry';
 import { LotNumber } from './value-objects/lot-number.value-object';
 import { StockQuantity } from './value-objects/stock-quantity.value-object';
 import { UnitCost } from '../../../../shared/domain/value-objects/unit-cost.value-object';
@@ -79,7 +80,7 @@ export class Batch {
 
     this.quantity = this.quantity.decrease(quantity);
 
-    this.updatedAt = new Date();
+    this.syncStatus();
   }
 
   public receive(quantity: number): void {
@@ -87,13 +88,42 @@ export class Batch {
 
     this.quantity = this.quantity.increase(quantity);
 
-    this.updatedAt = new Date();
+    this.syncStatus();
   }
 
   public reconcile(countedQuantity: number): void {
     this.quantity = StockQuantity.create(countedQuantity);
 
-    this.updatedAt = new Date();
+    this.syncStatus();
+  }
+
+  /** Đồng bộ lại trạng thái theo số lượng và hạn dùng hiện tại. */
+  public refreshStatus(now: Date = new Date()): void {
+    const next = resolveBatchStatus(
+      this.quantity.getValue(),
+      this.expiresAt,
+      now,
+    );
+
+    if (next === this.status) return;
+
+    this.status = next;
+    this.updatedAt = now;
+  }
+
+  public isExpired(now: Date = new Date()): boolean {
+    return isExpiredDate(this.expiresAt, now);
+  }
+
+  private syncStatus(): void {
+    const now = new Date();
+
+    this.updatedAt = now;
+    this.status = resolveBatchStatus(
+      this.quantity.getValue(),
+      this.expiresAt,
+      now,
+    );
   }
 
   public getTotalCost(): string {

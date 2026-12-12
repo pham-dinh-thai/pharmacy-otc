@@ -83,6 +83,9 @@ export interface IInventoriesRepository {
 
   findBatchById(id: string): Promise<Batch | null>;
 
+  /** Đồng bộ cột `status` của mọi lô theo số lượng và hạn dùng hiện tại. */
+  syncBatchStatuses(): Promise<void>;
+
   findInventorySummaryPage(
     filters?: FindInventorySummaryFilters,
   ): Promise<InventorySummaryPage>;

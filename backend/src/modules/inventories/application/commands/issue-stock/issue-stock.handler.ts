@@ -64,7 +64,7 @@ export class IssueStockHandler implements ICommandHandler<IssueStockCommand> {
         .filter(
           (batch) =>
             batch.getStatus() === BatchStatus.ACTIVE &&
-            batch.getExpiresAt().getTime() > now.getTime() &&
+            !batch.isExpired(now) &&
             batch.getQuantity() > 0,
         )
         .sort(

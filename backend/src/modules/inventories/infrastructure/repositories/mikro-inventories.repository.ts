@@ -27,6 +27,7 @@ import { Inventory } from '../../domain/inventory.aggregate';
 import { MikroBatch } from '../entities/mikro-batch.entity';
 import { MikroInventory } from '../entities/mikro-inventory.entity';
 import { BatchMapper } from '../mappers/batch.mapper';
+import { todayInInventoryZone } from '../../domain/batch/batch-expiry';
 import { likePattern } from '../../../../shared/utils/list-filters';
 
 type LowStockRow = {
@@ -153,9 +154,38 @@ export class MikroInventoriesRepository implements IInventoriesRepository {
     };
   }
 
+  public async syncBatchStatuses(): Promise<void> {
+    const today = todayInInventoryZone();
+    const connection = this.entityManager.getConnection();
+
+    await connection.execute(
+      `update batches
+       set status = 'out', updated_at = now()
+       where quantity = 0 and status <> 'out'`,
+    );
+    await connection.execute(
+      `update batches
+       set status = 'expired', updated_at = now()
+       where quantity > 0
+         and expires_at < ?::date
+         and status <> 'expired'`,
+      [today],
+    );
+    await connection.execute(
+      `update batches
+       set status = 'active', updated_at = now()
+       where quantity > 0
+         and expires_at >= ?::date
+         and status = 'expired'`,
+      [today],
+    );
+  }
+
   public async findBatchesPage(
     filters: FindBatchesFilters = {},
   ): Promise<BatchPage> {
+    await this.syncBatchStatuses();
+
     const pattern = likePattern(filters.lotNumber ?? undefined);
 
     const where: FilterQuery<MikroBatch> = {
@@ -186,6 +216,8 @@ export class MikroInventoriesRepository implements IInventoriesRepository {
   }
 
   public async findBatchById(id: string): Promise<Batch | null> {
+    await this.syncBatchStatuses();
+
     const row = await this.entityManager.findOne(MikroBatch, { id });
 
     return row ? BatchMapper.toDomain(row) : null;
@@ -239,6 +271,7 @@ export class MikroInventoriesRepository implements IInventoriesRepository {
           { id: batch.getId() },
           {
             quantity: batch.getQuantity(),
+            status: batch.getStatus(),
             updatedAt: batch.getUpdatedAt(),
           },
         );
