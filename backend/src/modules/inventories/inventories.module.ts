@@ -12,6 +12,7 @@ import { IssueStockHandler } from './application/commands/issue-stock/issue-stoc
 import { RestockStockHandler } from './application/commands/restock-stock/restock-stock.handler';
 import { SecurityModule } from '../../shared/modules/security/security.module';
 import { GetInventorySummaryHandler } from './application/queries/get-inventory-summary/get-inventory-summary.handler';
+import { GetInventoryAlertsHandler } from './application/queries/get-inventory-alerts/get-inventory-alerts.handler';
 import { GetBatchesHandler } from './application/queries/get-batches/get-batches.handler';
 import { GetBatchHandler } from './application/queries/get-batch/get-batch.handler';
 
@@ -29,6 +30,7 @@ import { GetBatchHandler } from './application/queries/get-batch/get-batch.handl
     IssueStockHandler,
     RestockStockHandler,
     GetInventorySummaryHandler,
+    GetInventoryAlertsHandler,
     GetBatchesHandler,
     GetBatchHandler,
   ],

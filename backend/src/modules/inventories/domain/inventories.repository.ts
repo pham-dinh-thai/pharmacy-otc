@@ -40,6 +40,39 @@ export type InventorySummaryPage = {
   total: number;
 };
 
+export type FindInventoryAlertsFilters = {
+  /** Ngưỡng tồn thấp: sản phẩm có tổng tồn <= ngưỡng sẽ được cảnh báo. */
+  threshold: number;
+  /** Cửa sổ cận hạn tính từ hôm nay, bao gồm cả lô đã hết hạn. */
+  days: number;
+  limit: number;
+};
+
+export type LowStockAlert = {
+  productId: string;
+  productName: string;
+  productSku: string | null;
+  totalQuantity: number;
+  batchCount: number;
+  nearestExpiry: Date | null;
+};
+
+export type ExpiringBatchAlert = {
+  batchId: string;
+  productId: string;
+  productName: string;
+  productSku: string | null;
+  lotNumber: string;
+  quantity: number;
+  expiresAt: Date;
+  daysRemaining: number;
+};
+
+export type InventoryAlerts = {
+  lowStock: LowStockAlert[];
+  expiringBatches: ExpiringBatchAlert[];
+};
+
 export interface IInventoriesRepository {
   findByProductId(
     productId: string,
@@ -53,6 +86,8 @@ export interface IInventoriesRepository {
   findInventorySummaryPage(
     filters?: FindInventorySummaryFilters,
   ): Promise<InventorySummaryPage>;
+
+  findAlerts(filters: FindInventoryAlertsFilters): Promise<InventoryAlerts>;
 
   save(inventory: Inventory): Promise<Inventory>;
 }

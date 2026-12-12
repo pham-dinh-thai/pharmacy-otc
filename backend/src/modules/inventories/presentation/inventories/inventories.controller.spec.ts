@@ -7,6 +7,7 @@ import { PermissionsGuard } from '../../../../shared/modules/security/permission
 import { IssueBatchStockCommand } from '../../application/commands/issue-batch-stock/issue-batch-stock.command';
 import { ReconcileBatchStockCommand } from '../../application/commands/reconcile-batch-stock/reconcile-batch-stock.command';
 import { GetInventorySummaryQuery } from '../../application/queries/get-inventory-summary/get-inventory-summary.query';
+import { GetInventoryAlertsQuery } from '../../application/queries/get-inventory-alerts/get-inventory-alerts.query';
 import { GetBatchesQuery } from '../../application/queries/get-batches/get-batches.query';
 import { GetBatchQuery } from '../../application/queries/get-batch/get-batch.query';
 import { BatchStatus } from '../../domain/batch/batch-status.enum';
@@ -98,6 +99,28 @@ describe('InventoriesController', () => {
       new GetInventorySummaryQuery(PRODUCT_ID, 1, 20),
     );
     expect(result).toBe(page);
+  });
+
+  it('dispatches GetInventoryAlertsQuery', async () => {
+    const alerts = {
+      threshold: 10,
+      days: 30,
+      lowStock: [],
+      expiringBatches: [],
+    };
+
+    queryExecute.mockResolvedValue(alerts);
+
+    const result = await controller.findAlerts({
+      threshold: 10,
+      days: 30,
+      limit: 50,
+    });
+
+    expect(queryExecute).toHaveBeenCalledWith(
+      new GetInventoryAlertsQuery(10, 30, 50),
+    );
+    expect(result).toBe(alerts);
   });
 
   it('dispatches GetBatchesQuery with filters', async () => {

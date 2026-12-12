@@ -69,6 +69,7 @@ const setup = (inventory: Inventory | null) => {
     findBatchById: jest.fn<IInventoriesRepository['findBatchById']>(),
     findInventorySummaryPage:
       jest.fn<IInventoriesRepository['findInventorySummaryPage']>(),
+    findAlerts: jest.fn<IInventoriesRepository['findAlerts']>(),
     save,
   };
   const unitOfWork: IUnitOfWork = {

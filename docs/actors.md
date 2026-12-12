@@ -42,8 +42,8 @@ theo dạng `resource:action`. Ngoài các action cụ thể còn có `resource:
 
 Lưu ý:
 
-- Permission **chưa có endpoint nào** vẫn được khai báo để dùng ở giai đoạn sau
-  (hiện còn `reports`).
+- Một số permission có trong catalog nhưng chưa có endpoint sẽ được khai báo
+  trước để dùng ở giai đoạn sau.
 - Migration `20261204000000_seed_default_roles` seed sẵn 5 role nghiệp vụ bên
   dưới nếu DB chưa có role cùng tên. Quản trị viên vẫn có thể tạo thêm role và
   gán permission qua API.

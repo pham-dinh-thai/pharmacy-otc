@@ -203,7 +203,7 @@ Form phiếu nhập tìm sản phẩm qua `GET /products?search=...` thay vì b�
 | FR-INV-06 | Xem danh sách/chi tiết lô qua `GET /inventories/batches`, `GET /inventories/batches/:id` | ✅ |
 | FR-INV-07 | Gợi ý/chặn xuất theo FEFO | ✅ |
 | FR-INV-08 | Tự chuyển lô sang `expired`/`out`, chặn bán hàng hết hạn | ⬜ |
-| FR-INV-09 | Cảnh báo tồn thấp/lô cận hạn | ⬜ |
+| FR-INV-09 | Cảnh báo tồn thấp/lô cận hạn | ✅ `GET /inventories/alerts`, UI `/inventories/alerts` |
 | FR-INV-10 | Ghi audit xuất/kiểm kê | ✅ |
 
 **Quy tắc**
@@ -214,6 +214,11 @@ Form phiếu nhập tìm sản phẩm qua `GET /products?search=...` thay vì b�
 - Xuất kho thủ công qua `IssueBatchStockCommand` vẫn yêu cầu đúng `batchId`;
   riêng luồng tạo đơn tự chọn lô FEFO, bỏ qua lô hết hạn, lô `out` và lô hết số lượng.
 - Lô hết hạn/hết số lượng vẫn nằm trong view cho đến khi được kiểm kê hoặc xuất.
+- Cảnh báo tồn thấp tính tổng tồn của sản phẩm chưa xoá (kể cả sản phẩm chưa
+  có lô, tồn 0) và so với ngưỡng `threshold`, mặc định 10 (1..1000). Cảnh báo
+  cận hạn lấy lô còn số lượng có hạn dùng trong `days` ngày tới, mặc định 30
+  (1..365), bao gồm cả lô đã hết hạn; trả tối đa `limit` mục (mặc định 50, tối
+  đa 200).
 
 ## 12. Orders
 
@@ -268,10 +273,24 @@ phòng phẩm, khác.
 
 | Mã | Yêu cầu | Trạng thái |
 |---|---|---|
-| FR-RPT-01 | Báo cáo doanh thu/lợi nhuận gộp | ⬜ |
-| FR-RPT-02 | Báo cáo tồn kho/giá trị tồn | ⬜ |
-| FR-RPT-03 | Báo cáo hàng cận hạn/hết hạn | ⬜ |
-| FR-RPT-04 | Xuất CSV/Excel | ⬜ |
+| FR-RPT-01 | Báo cáo doanh thu/lợi nhuận gộp | ✅ API `/reports/sales`, UI `/reports` |
+| FR-RPT-02 | Báo cáo tồn kho/giá trị tồn | ✅ API `/reports/inventory`, UI `/reports/inventory` |
+| FR-RPT-03 | Báo cáo hàng cận hạn/hết hạn | ✅ API `/reports/expiry`, UI `/reports/expiry` |
+| FR-RPT-04 | Xuất CSV/Excel | ✅ CSV qua `/reports/*/export`; nút tải dùng route handler `/reports/export` |
+
+**Quy tắc**
+
+- Doanh thu chỉ tính đơn `completed`, là tiền hàng (`unit_price × quantity`); phí
+  giao hiển thị riêng và không cộng vào lợi nhuận gộp.
+- Giá vốn lấy từ các lô đã xuất trên `order_lines.issued_batches` nhân
+  `batches.unit_cost`; đơn chưa gán lô không có giá vốn.
+- Ngày/tháng nhóm theo múi giờ `Asia/Ho_Chi_Minh`; tham số `from`/`to` dạng
+  `YYYY-MM-DD`, `to` bao gồm cả ngày đó.
+- Tồn kho và cận hạn chỉ tính lô còn số lượng (`batches.quantity > 0`) của sản
+  phẩm chưa xoá mềm; giá trị tồn dùng giá nhập từng lô.
+- Quyền: doanh thu `reports:view_sales`; tồn kho/cận hạn
+  `reports:view_inventory`; xuất file `reports:export`.
+- CSV dùng UTF-8 có BOM để Excel đọc đúng tiếng Việt.
 
 ## 16. Quy tắc nghiệp vụ xuyên suốt
 
