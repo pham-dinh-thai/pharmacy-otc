@@ -6,7 +6,8 @@ export class GetOrdersQuery extends Query<OrderListPageReadModel> {
   public readonly limit: number;
 
   public constructor(
-    public readonly userId: string,
+    // Bỏ trống userId khi truy vấn cho quản trị (xem mọi đơn).
+    public readonly userId: string | undefined,
     public readonly status: OrderStatus | 'all',
     public readonly cursor?: string,
     limit?: number,

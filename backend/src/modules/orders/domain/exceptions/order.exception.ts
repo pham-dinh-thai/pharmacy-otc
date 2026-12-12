@@ -1,4 +1,5 @@
 import { DomainException } from '../../../../shared/domain/exceptions/domain.exception';
+import { OrderStatus } from '../enums/order-status.enum';
 
 export class OrderNotFoundException extends DomainException {
   public constructor(id: string) {
@@ -30,6 +31,12 @@ export class InvalidOrderStatusException extends DomainException {
   }
 }
 
+export class OrderStatusNotFound extends DomainException {
+  public constructor(status: OrderStatus) {
+    super(`Order status "${status}" not found`, 'ORDER_NOT_FOUND');
+  }
+}
+
 export class OrderAlreadyPaidException extends DomainException {
   public constructor() {
     super('Order is already paid', 'ORDER_ALREADY_PAID');
@@ -48,5 +55,11 @@ export class InvalidOrderLineQuantityException extends DomainException {
       'Order line quantity must be greater than 0',
       'ORDER_LINE_QUANTITY_REQUIRED',
     );
+  }
+}
+
+export class InvalidOrderLineBatchException extends DomainException {
+  public constructor(message: string) {
+    super(message, 'ORDER_INVALID_BATCH');
   }
 }

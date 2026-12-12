@@ -1,3 +1,5 @@
+import type { OrderLineBatch } from '../../../domain/order-line.entity';
+
 export class OrderLineReadModel {
   public constructor(
     public readonly productId: string,
@@ -6,5 +8,6 @@ export class OrderLineReadModel {
     public readonly unitPrice: string,
     public readonly quantity: number,
     public readonly lineTotal: string,
+    public readonly batches: OrderLineBatch[],
   ) {}
 }

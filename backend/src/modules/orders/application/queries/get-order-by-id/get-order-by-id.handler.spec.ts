@@ -96,4 +96,13 @@ describe('GetOrderByIdHandler', () => {
       handler.execute(new GetOrderByIdQuery(ORDER_ID, 'another-user-id')),
     ).rejects.toThrow();
   });
+
+  it('lets an admin read an order without an owner filter', async () => {
+    const { handler } = setup(order());
+
+    const result = await handler.execute(new GetOrderByIdQuery(ORDER_ID));
+
+    expect(result.id).toBe(ORDER_ID);
+    expect(result.shippingName).toBe('Nguyen Van A');
+  });
 });

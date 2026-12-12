@@ -8,6 +8,7 @@ import {
 } from '@jest/globals';
 import { ProductIdRequiredException } from '../../../shared/domain/exceptions/value-object.exceptions';
 import {
+  InvalidOrderLineBatchException,
   InvalidOrderLineQuantityException,
   InvalidOrderProductNameException,
 } from './exceptions/order.exception';
@@ -85,5 +86,58 @@ describe('OrderLine', () => {
     expect(line.getProductName()).toBe('Paracetamol 500mg');
     expect(line.getProductSku()).toBe('SKU-001');
     expect(line.getTotal().toString()).toBe('50000');
+    expect(line.getBatches()).toEqual([]);
+  });
+
+  it('assigns issued batches that add up to the line quantity', () => {
+    const line = OrderLine.create(baseProps);
+
+    line.assignBatches([
+      { batchId: 'batch-1', quantity: 1 },
+      { batchId: 'batch-2', quantity: 1 },
+    ]);
+
+    expect(line.getBatches()).toEqual([
+      { batchId: 'batch-1', quantity: 1 },
+      { batchId: 'batch-2', quantity: 1 },
+    ]);
+  });
+
+  it('rejects batches whose quantities do not match the line quantity', () => {
+    const line = OrderLine.create(baseProps);
+
+    expect(() =>
+      line.assignBatches([{ batchId: 'batch-1', quantity: 1 }]),
+    ).toThrow(InvalidOrderLineBatchException);
+  });
+
+  it('rejects duplicate batches', () => {
+    const line = OrderLine.create(baseProps);
+
+    expect(() =>
+      line.assignBatches([
+        { batchId: 'batch-1', quantity: 1 },
+        { batchId: 'batch-1', quantity: 1 },
+      ]),
+    ).toThrow(InvalidOrderLineBatchException);
+  });
+
+  it('rejects assigning batches twice', () => {
+    const line = OrderLine.create(baseProps);
+    line.assignBatches([{ batchId: 'batch-1', quantity: 2 }]);
+
+    expect(() =>
+      line.assignBatches([{ batchId: 'batch-2', quantity: 2 }]),
+    ).toThrow(InvalidOrderLineBatchException);
+  });
+
+  it('restores persisted batches', () => {
+    const line = OrderLine.fromPersistent({
+      ...baseProps,
+      id: '01931f7a-1c3e-7a61-8f0e-1c2d3e4f5a6b',
+      batches: [{ batchId: 'batch-1', quantity: 2 }],
+    });
+
+    expect(line.getBatches()).toEqual([{ batchId: 'batch-1', quantity: 2 }]);
   });
 });

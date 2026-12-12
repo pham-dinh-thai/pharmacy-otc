@@ -3382,6 +3382,23 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
+        "issued_batches": {
+          "name": "issued_batches",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'[]'",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
         "order_id": {
           "name": "order_id",
           "type": "uuid",

@@ -7,6 +7,7 @@ import {
   Unique,
 } from '@mikro-orm/decorators/legacy';
 import { MikroProduct } from '../../../products/infrastructure/entities/mikro-product.entity';
+import type { OrderLineBatch } from '../../domain/order-line.entity';
 import { MikroOrder } from './mikro-order.entity';
 
 @Entity({ tableName: 'order_lines' })
@@ -48,6 +49,13 @@ export class MikroOrderLine {
 
   @Property({ type: 'int' })
   quantity!: number;
+
+  @Property({
+    fieldName: 'issued_batches',
+    type: 'jsonb',
+    defaultRaw: "'[]'::jsonb",
+  })
+  batches: OrderLineBatch[] = [];
 
   @Property({
     type: 'timestamptz',

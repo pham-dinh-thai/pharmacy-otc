@@ -74,6 +74,7 @@ export class OrderMapper {
       productSku: mikroLine.productSku,
       unitPrice: mikroLine.unitPrice,
       quantity: mikroLine.quantity,
+      batches: mikroLine.batches,
     });
   }
 
@@ -87,6 +88,7 @@ export class OrderMapper {
     mikroLine.productSku = line.getProductSku();
     mikroLine.unitPrice = line.getUnitPrice();
     mikroLine.quantity = line.getQuantity();
+    mikroLine.batches = line.getBatches();
 
     return mikroLine;
   }

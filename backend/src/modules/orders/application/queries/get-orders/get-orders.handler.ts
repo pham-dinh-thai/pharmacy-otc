@@ -42,6 +42,8 @@ export class GetOrdersHandler implements IQueryHandler<
         order.getCheckoutId(),
         order.getStatus(),
         order.getPaymentStatus(),
+        order.getShippingName(),
+        order.getShippingPhone(),
         lines.length,
         lines.reduce((sum, line) => sum + line.getQuantity(), 0),
         order.getItemsAmount().toString(),
@@ -58,6 +60,7 @@ export class GetOrdersHandler implements IQueryHandler<
               line.getUnitPrice().toString(),
               line.getQuantity(),
               line.getTotal().toBigInt().toString(),
+              line.getBatches(),
             ),
         ),
       );

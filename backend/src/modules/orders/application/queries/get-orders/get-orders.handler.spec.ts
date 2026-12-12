@@ -121,4 +121,20 @@ describe('GetOrdersHandler', () => {
       handler.execute(new GetOrdersQuery(USER_ID, 'all', 'not-a-cursor')),
     ).rejects.toThrow();
   });
+
+  it('omits the user filter when an admin lists all orders', async () => {
+    const { handler, findPage } = setup({ items: [order()], hasMore: false });
+
+    const result = await handler.execute(new GetOrdersQuery(undefined, 'all'));
+
+    expect(findPage).toHaveBeenCalledWith({
+      userId: undefined,
+      status: 'all',
+      limit: 20,
+    });
+    expect(result.items[0]).toMatchObject({
+      shippingName: 'Nguyen Van A',
+      shippingPhone: '0901234567',
+    });
+  });
 });

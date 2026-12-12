@@ -82,5 +82,6 @@ export const config = {
     '/account/:path*',
     '/checkout/:path*',
     '/orders/:path*',
+    '/order-processing/:path*',
   ],
 };

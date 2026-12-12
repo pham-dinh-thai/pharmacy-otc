@@ -88,6 +88,9 @@ describe('CreateOrderHandler', () => {
       productName: 'Paracetamol 500mg',
       productSku: 'SKU-001',
     });
+    expect(order.getLines()[0].getBatches()).toEqual([
+      { batchId: BATCH_ID, quantity: 3 },
+    ]);
     expect(result).toEqual({ id: order.getId() });
 
     expect(execute).toHaveBeenCalledTimes(2);
