@@ -32,11 +32,11 @@ Hệ thống bán thuốc không kê đơn (OTC) — đồ án demo backend vớ
 | `authorization` | ✅ | RBAC: role, permission, super admin |
 | `users` | 🟡 | Tạo nhân viên kèm account/role, đổi email, gán/bỏ role; vô hiệu hoá/khôi phục account theo vòng đời nhân viên/khách hàng; chưa có list/detail |
 | `customers` | ✅ | Tự tạo khi đăng ký; admin tạo/list/detail/sửa/xoá mềm/khôi phục; khách tự quản lý nhiều SĐT/địa chỉ giao hàng |
-| `products` | 🟡 | Tạo/list cơ bản; chưa có SKU, category, đơn vị, mô tả, ảnh |
+| `products` | 🟡 | CRUD, SKU, đơn vị, mô tả, ảnh, cảnh báo, N-N danh mục; thiếu danh mục công khai và lọc khoảng giá trên UI |
 | `suppliers` | ✅ | Tạo/list/sửa/ngưng/kích hoạt |
-| `goods-receipts` | 🟡 | Tạo/xác nhận/huỷ phiếu nhập; chưa có list/detail |
+| `goods-receipts` | 🟡 | Tạo/list/detail/xác nhận/huỷ phiếu nhập; chưa sửa phiếu `pending` |
 | `inventories` | 🟡 | Lô, tồn kho, xuất/kiểm kê, cảnh báo tồn thấp/lô cận hạn; chưa tự chuyển trạng thái lô |
-| `orders` | 🟡 | Tạo đơn từ checkout, tồn kho FEFO, khách xem/huỷ/mua lại; chưa có luồng admin |
+| `orders` | 🟡 | Tạo đơn, tồn kho FEFO, khách xem/huỷ/mua lại, admin xử lý đơn; lịch sử thao tác đầy đủ ở audit log |
 | `expenses` | ✅ | Tạo/list/detail/sửa lúc chờ duyệt, duyệt/trả NCC/chi/huỷ phiếu chi |
 | `audit-logs` | ✅ | Ghi trong cùng transaction nghiệp vụ, tra cứu theo actor/entity/thời gian |
 | `payments` | 🟡 | Tạo payment, nhận IPN SePay, tra cứu lịch sử giao dịch; chưa có ledger |
