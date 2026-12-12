@@ -15,6 +15,7 @@ import { GetInventorySummaryHandler } from './application/queries/get-inventory-
 import { GetInventoryAlertsHandler } from './application/queries/get-inventory-alerts/get-inventory-alerts.handler';
 import { GetBatchesHandler } from './application/queries/get-batches/get-batches.handler';
 import { GetBatchHandler } from './application/queries/get-batch/get-batch.handler';
+import { BatchStatusSynchronizer } from './application/services/batch-status-synchronizer';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { GetBatchHandler } from './application/queries/get-batch/get-batch.handl
     GetInventoryAlertsHandler,
     GetBatchesHandler,
     GetBatchHandler,
+    BatchStatusSynchronizer,
   ],
 })
 export class InventoriesModule {}

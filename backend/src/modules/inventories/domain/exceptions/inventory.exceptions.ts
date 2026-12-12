@@ -21,6 +21,15 @@ export class InvalidStockQuantityException extends DomainException {
   }
 }
 
+export class BatchNotAvailableException extends DomainException {
+  public constructor(batchId: string) {
+    super(
+      `Batch id ${batchId} is not available for issuing`,
+      'BATCH_NOT_AVAILABLE',
+    );
+  }
+}
+
 export class InsufficientStockException extends DomainException {
   public constructor(available: number, requested: number) {
     super(

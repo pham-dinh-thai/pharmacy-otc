@@ -65,6 +65,7 @@ const setup = (inventory: Inventory | null) => {
     findByProductId,
     findBatchesPage: jest.fn<IInventoriesRepository['findBatchesPage']>(),
     findBatchById: jest.fn<IInventoriesRepository['findBatchById']>(),
+    syncBatchStatuses: jest.fn<IInventoriesRepository['syncBatchStatuses']>(),
     findInventorySummaryPage:
       jest.fn<IInventoriesRepository['findInventorySummaryPage']>(),
     findAlerts: jest.fn<IInventoriesRepository['findAlerts']>(),
@@ -150,6 +151,26 @@ describe('ReceiveStockHandler', () => {
 
     expect(result).toEqual({ batchId: BATCH_ID });
     expect(save.mock.calls[0][0].getNewBatches()[0].getId()).toBe(BATCH_ID);
+  });
+
+  it('creates an expired batch when the expiry date has passed', async () => {
+    const { handler, save } = setup(null);
+
+    const result = await handler.execute(
+      new ReceiveStockCommand(
+        'LOT-EXPIRED',
+        PRODUCT_ID,
+        10,
+        '2500',
+        new Date('2020-01-01T00:00:00.000Z'),
+        CREATED_BY,
+      ),
+    );
+
+    const newBatch = save.mock.calls[0][0].getNewBatches()[0];
+
+    expect(newBatch.getId()).toBe(result.batchId);
+    expect(newBatch.getStatus()).toBe(BatchStatus.EXPIRED);
   });
 
   it('skips saving when the provided batch id already exists', async () => {

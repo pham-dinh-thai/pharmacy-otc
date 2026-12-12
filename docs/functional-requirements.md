@@ -202,7 +202,7 @@ Form phiếu nhập tìm sản phẩm qua `GET /products?search=...` thay vì b�
 | FR-INV-05 | Xem tồn tổng hợp theo sản phẩm qua `GET /inventories` | ✅ |
 | FR-INV-06 | Xem danh sách/chi tiết lô qua `GET /inventories/batches`, `GET /inventories/batches/:id` | ✅ |
 | FR-INV-07 | Gợi ý/chặn xuất theo FEFO | ✅ |
-| FR-INV-08 | Tự chuyển lô sang `expired`/`out`, chặn bán hàng hết hạn | ⬜ |
+| FR-INV-08 | Tự chuyển lô sang `expired`/`out`, chặn bán hàng hết hạn | ✅ Đồng bộ trạng thái khi khởi động/đọc lô; chặn xuất lô hết hạn hoặc hết số lượng |
 | FR-INV-09 | Cảnh báo tồn thấp/lô cận hạn | ✅ `GET /inventories/alerts`, UI `/inventories/alerts` |
 | FR-INV-10 | Ghi audit xuất/kiểm kê | ✅ |
 
@@ -213,7 +213,14 @@ Form phiếu nhập tìm sản phẩm qua `GET /products?search=...` thay vì b�
   tồn thực tế.
 - Xuất kho thủ công qua `IssueBatchStockCommand` vẫn yêu cầu đúng `batchId`;
   riêng luồng tạo đơn tự chọn lô FEFO, bỏ qua lô hết hạn, lô `out` và lô hết số lượng.
-- Lô hết hạn/hết số lượng vẫn nằm trong view cho đến khi được kiểm kê hoặc xuất.
+- Trạng thái lô tự đồng bộ: hết số lượng → `out`, quá hạn → `expired`, còn
+  lại `active`. Sweep chạy khi ứng dụng khởi động và trước khi đọc danh
+  sách/chi tiết lô; không cần cron vì trạng thái cũng được cập nhật ở lần đọc
+  hoặc ghi kế tiếp.
+- Lô còn dùng được trong đúng ngày hết hạn, chỉ tính `expired` từ ngày kế tiếp
+  theo múi giờ `Asia/Ho_Chi_Minh`. Xuất kho thủ công chỉ cho lô `active`, còn
+  số lượng và chưa quá hạn; lô hết hạn/hết số lượng vẫn nằm trong view cho đến
+  khi được kiểm kê hoặc xuất.
 - Cảnh báo tồn thấp tính tổng tồn của sản phẩm chưa xoá (kể cả sản phẩm chưa
   có lô, tồn 0) và so với ngưỡng `threshold`, mặc định 10 (1..1000). Cảnh báo
   cận hạn lấy lô còn số lượng có hạn dùng trong `days` ngày tới, mặc định 30

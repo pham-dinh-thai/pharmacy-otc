@@ -1,6 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { CommandBus } from '@nestjs/cqrs';
 import {
+  BatchNotAvailableException,
   BatchNotFoundException,
   InsufficientStockException,
   InventoryNotFoundException,
@@ -39,14 +40,18 @@ type Save = (inventory: Inventory) => Promise<Inventory>;
 
 type Run = (work: () => Promise<unknown>) => Promise<unknown>;
 
-const createInventory = (quantity: number): Inventory => {
+const createInventory = (
+  quantity: number,
+  expiresAt = EXPIRES_AT,
+  status = BatchStatus.ACTIVE,
+): Inventory => {
   const batch = Batch.create({
     lotNumber: 'LOT-001',
     productId: PRODUCT_ID,
     quantity,
     unitCost: '2500',
-    status: BatchStatus.ACTIVE,
-    expiresAt: EXPIRES_AT,
+    status,
+    expiresAt,
     createdBy: CREATED_BY,
   });
 
@@ -67,6 +72,7 @@ const setup = (inventory: Inventory | null) => {
     findByProductId,
     findBatchesPage: jest.fn<IInventoriesRepository['findBatchesPage']>(),
     findBatchById: jest.fn<IInventoriesRepository['findBatchById']>(),
+    syncBatchStatuses: jest.fn<IInventoriesRepository['syncBatchStatuses']>(),
     findInventorySummaryPage:
       jest.fn<IInventoriesRepository['findInventorySummaryPage']>(),
     findAlerts: jest.fn<IInventoriesRepository['findAlerts']>(),
@@ -132,6 +138,50 @@ describe('IssueBatchStockHandler', () => {
       },
       metadata: { batchId },
     });
+  });
+
+  it('marks the batch out after issuing all remaining stock', async () => {
+    const inventory = createInventory(10);
+    const batchId = inventory.getBatches()[0].getId();
+    const { handler, save } = setup(inventory);
+
+    const result = await handler.execute(
+      new IssueBatchStockCommand(PRODUCT_ID, batchId, 10, headers),
+    );
+
+    expect(result).toBe(0);
+    expect(inventory.getBatches()[0].getStatus()).toBe(BatchStatus.OUT);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects an expired batch', async () => {
+    const inventory = createInventory(10, new Date('2020-01-01T00:00:00.000Z'));
+    const batchId = inventory.getBatches()[0].getId();
+    const { handler, save, execute } = setup(inventory);
+
+    await expect(
+      handler.execute(
+        new IssueBatchStockCommand(PRODUCT_ID, batchId, 1, headers),
+      ),
+    ).rejects.toThrow(BatchNotAvailableException);
+
+    expect(inventory.getBatches()[0].getQuantity()).toBe(10);
+    expect(save).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it('rejects a batch that is already out', async () => {
+    const inventory = createInventory(10, EXPIRES_AT, BatchStatus.OUT);
+    const batchId = inventory.getBatches()[0].getId();
+    const { handler, save } = setup(inventory);
+
+    await expect(
+      handler.execute(
+        new IssueBatchStockCommand(PRODUCT_ID, batchId, 1, headers),
+      ),
+    ).rejects.toThrow(BatchNotAvailableException);
+
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('throws NotFoundException when inventory does not exist', async () => {

@@ -2,9 +2,11 @@ import { CommandBus, CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { IssueBatchStockCommand } from './issue-batch-stock.command';
 import { Inject } from '@nestjs/common';
 import {
+  BatchNotAvailableException,
   InventoryNotFoundException,
   BatchNotFoundException,
 } from '../../../domain/exceptions/inventory.exceptions';
+import { BatchStatus } from '../../../domain/batch/batch-status.enum';
 import {
   type IInventoriesRepository,
   INVENTORIES_REPOSITORY,
@@ -46,6 +48,14 @@ export class IssueBatchStockHandler implements ICommandHandler<IssueBatchStockCo
 
       if (!batch) {
         throw new BatchNotFoundException(command.batchId);
+      }
+
+      if (
+        batch.getStatus() !== BatchStatus.ACTIVE ||
+        batch.getQuantity() === 0 ||
+        batch.isExpired()
+      ) {
+        throw new BatchNotAvailableException(batch.getId());
       }
 
       const beforeQuantity = batch.getQuantity();

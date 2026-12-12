@@ -6,7 +6,7 @@ import {
 } from '../../../domain/inventories.repository';
 import { Inject } from '@nestjs/common';
 import { Inventory } from '../../../domain/inventory.aggregate';
-import { BatchStatus } from '../../../domain/batch/batch-status.enum';
+import { resolveBatchStatus } from '../../../domain/batch/batch-expiry';
 import {
   type IUnitOfWork,
   UNIT_OF_WORK,
@@ -50,7 +50,7 @@ export class ReceiveStockHandler implements ICommandHandler<ReceiveStockCommand>
         productId: command.productId,
         quantity: command.quantity,
         unitCost: command.unitCost,
-        status: BatchStatus.ACTIVE,
+        status: resolveBatchStatus(command.quantity, command.expiresAt),
         expiresAt: command.expiresAt,
         createdBy: command.createdBy,
       });
