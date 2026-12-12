@@ -115,6 +115,11 @@ export function workspaceNav(user: CurrentUser): WorkspaceNavGroup[] {
                 href: '/inventories',
                 hint: 'Xem tồn theo sản phẩm, xuất kho và kiểm kê theo lô.',
               },
+              {
+                label: 'Cảnh báo tồn kho',
+                href: '/inventories/alerts',
+                hint: 'Sản phẩm tồn thấp và các lô cận hạn hoặc đã hết hạn.',
+              },
             ]
           : []),
         ...(user.isSuperAdmin ||

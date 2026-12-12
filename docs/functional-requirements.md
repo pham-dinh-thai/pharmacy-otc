@@ -203,7 +203,7 @@ Form phiếu nhập tìm sản phẩm qua `GET /products?search=...` thay vì b�
 | FR-INV-06 | Xem danh sách/chi tiết lô qua `GET /inventories/batches`, `GET /inventories/batches/:id` | ✅ |
 | FR-INV-07 | Gợi ý/chặn xuất theo FEFO | ✅ |
 | FR-INV-08 | Tự chuyển lô sang `expired`/`out`, chặn bán hàng hết hạn | ⬜ |
-| FR-INV-09 | Cảnh báo tồn thấp/lô cận hạn | ⬜ |
+| FR-INV-09 | Cảnh báo tồn thấp/lô cận hạn | ✅ `GET /inventories/alerts`, UI `/inventories/alerts` |
 | FR-INV-10 | Ghi audit xuất/kiểm kê | ✅ |
 
 **Quy tắc**
@@ -214,6 +214,11 @@ Form phiếu nhập tìm sản phẩm qua `GET /products?search=...` thay vì b�
 - Xuất kho thủ công qua `IssueBatchStockCommand` vẫn yêu cầu đúng `batchId`;
   riêng luồng tạo đơn tự chọn lô FEFO, bỏ qua lô hết hạn, lô `out` và lô hết số lượng.
 - Lô hết hạn/hết số lượng vẫn nằm trong view cho đến khi được kiểm kê hoặc xuất.
+- Cảnh báo tồn thấp tính tổng tồn của sản phẩm chưa xoá (kể cả sản phẩm chưa
+  có lô, tồn 0) và so với ngưỡng `threshold`, mặc định 10 (1..1000). Cảnh báo
+  cận hạn lấy lô còn số lượng có hạn dùng trong `days` ngày tới, mặc định 30
+  (1..365), bao gồm cả lô đã hết hạn; trả tối đa `limit` mục (mặc định 50, tối
+  đa 200).
 
 ## 12. Orders
 

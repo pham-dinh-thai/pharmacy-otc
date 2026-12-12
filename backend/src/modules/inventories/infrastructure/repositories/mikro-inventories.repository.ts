@@ -5,11 +5,15 @@ import {
 } from '@nestjs/common';
 import {
   BatchPage,
+  ExpiringBatchAlert,
   FindBatchesFilters,
+  FindInventoryAlertsFilters,
   FindInventoryOptions,
   FindInventorySummaryFilters,
   IInventoriesRepository,
+  InventoryAlerts,
   InventorySummaryPage,
+  LowStockAlert,
 } from '../../domain/inventories.repository';
 import {
   EntityManager,
@@ -24,6 +28,26 @@ import { MikroBatch } from '../entities/mikro-batch.entity';
 import { MikroInventory } from '../entities/mikro-inventory.entity';
 import { BatchMapper } from '../mappers/batch.mapper';
 import { likePattern } from '../../../../shared/utils/list-filters';
+
+type LowStockRow = {
+  product_id: string;
+  name: string;
+  sku: string | null;
+  total_quantity: number;
+  batch_count: number;
+  nearest_expiry: string | null;
+};
+
+type ExpiringBatchRow = {
+  batch_id: string;
+  product_id: string;
+  name: string;
+  sku: string | null;
+  lot_number: string;
+  quantity: number;
+  expires_at: string;
+  days_remaining: number;
+};
 
 @Injectable()
 export class MikroInventoriesRepository implements IInventoriesRepository {
@@ -56,6 +80,76 @@ export class MikroInventoriesRepository implements IInventoriesRepository {
         updatedAt: row.updatedAt,
       })),
       total,
+    };
+  }
+
+  public async findAlerts(
+    filters: FindInventoryAlertsFilters,
+  ): Promise<InventoryAlerts> {
+    const [lowStockRows, expiringRows] = await Promise.all([
+      this.entityManager.getConnection().execute(
+        `with stock as (
+           select b.product_id,
+                  sum(b.quantity)::int as total_quantity,
+                  count(*)::int as batch_count,
+                  min(b.expires_at) as nearest_expiry
+           from batches b
+           where b.quantity > 0
+           group by b.product_id
+         )
+         select p.id as product_id,
+                p.name,
+                p.sku,
+                coalesce(s.total_quantity, 0)::int as total_quantity,
+                coalesce(s.batch_count, 0)::int as batch_count,
+                s.nearest_expiry
+         from products p
+         left join stock s on s.product_id = p.id
+         where p.deleted_at is null
+           and coalesce(s.total_quantity, 0) <= ?
+         order by coalesce(s.total_quantity, 0) asc, p.name asc, p.id asc
+         limit ?`,
+        [filters.threshold, filters.limit],
+      ) as Promise<LowStockRow[]>,
+      this.entityManager.getConnection().execute(
+        `select b.id as batch_id,
+                b.product_id,
+                p.name,
+                p.sku,
+                b.lot_number,
+                b.quantity,
+                b.expires_at,
+                (b.expires_at - current_date)::int as days_remaining
+         from batches b
+         join products p on p.id = b.product_id
+         where b.quantity > 0
+           and p.deleted_at is null
+           and b.expires_at <= current_date + ?::int
+         order by b.expires_at asc, p.name asc, b.lot_number asc, b.id asc
+         limit ?`,
+        [filters.days, filters.limit],
+      ) as Promise<ExpiringBatchRow[]>,
+    ]);
+
+    return {
+      lowStock: lowStockRows.map((row): LowStockAlert => ({
+        productId: row.product_id,
+        productName: row.name,
+        productSku: row.sku,
+        totalQuantity: row.total_quantity,
+        batchCount: row.batch_count,
+        nearestExpiry: row.nearest_expiry ? new Date(row.nearest_expiry) : null,
+      })),
+      expiringBatches: expiringRows.map((row): ExpiringBatchAlert => ({
+        batchId: row.batch_id,
+        productId: row.product_id,
+        productName: row.name,
+        productSku: row.sku,
+        lotNumber: row.lot_number,
+        quantity: row.quantity,
+        expiresAt: new Date(row.expires_at),
+        daysRemaining: row.days_remaining,
+      })),
     };
   }
 

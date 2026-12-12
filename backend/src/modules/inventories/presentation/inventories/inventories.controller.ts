@@ -12,11 +12,14 @@ import {
 import { QueryBus } from '@nestjs/cqrs';
 import { GetInventorySummaryQuery } from '../../application/queries/get-inventory-summary/get-inventory-summary.query';
 import { InventorySummaryPageReadModel } from '../../application/queries/get-inventory-summary/inventory-summary-page.read-model';
+import { GetInventoryAlertsQuery } from '../../application/queries/get-inventory-alerts/get-inventory-alerts.query';
+import { InventoryAlertsReadModel } from '../../application/queries/get-inventory-alerts/inventory-alerts.read-model';
 import { GetBatchesQuery } from '../../application/queries/get-batches/get-batches.query';
 import { BatchListPageReadModel } from '../../application/queries/get-batches/batch-list-page.read-model';
 import { GetBatchQuery } from '../../application/queries/get-batch/get-batch.query';
 import { BatchDetailReadModel } from '../../application/queries/get-batch/batch-detail.read-model';
 import { ListInventorySummaryRequest } from './requests/list-inventory-summary.request';
+import { ListInventoryAlertsRequest } from './requests/list-inventory-alerts.request';
 import { ListBatchesRequest } from './requests/list-batches.request';
 import { ReconcileBatchStockRequest } from './requests/reconcile-batch-stock.request';
 import { ReconcileBatchStockCommand } from '../../application/commands/reconcile-batch-stock/reconcile-batch-stock.command';
@@ -48,6 +51,20 @@ export class InventoriesController {
       new GetInventorySummaryQuery(
         request.productId,
         request.page,
+        request.limit,
+      ),
+    );
+  }
+
+  @Get('alerts')
+  @RequirePermissions(['inventories:read'])
+  public findAlerts(
+    @Query() request: ListInventoryAlertsRequest,
+  ): Promise<InventoryAlertsReadModel> {
+    return this.queryBus.execute(
+      new GetInventoryAlertsQuery(
+        request.threshold,
+        request.days,
         request.limit,
       ),
     );
