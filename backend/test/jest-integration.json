@@ -1,0 +1,17 @@
+{
+  "rootDir": "..",
+  "testEnvironment": "node",
+  "testRegex": "test/integration/.*\\.int-spec\\.ts$",
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "transform": {
+    "^.+\\.ts$": [
+      "ts-jest",
+      { "useESM": true, "tsconfig": "<rootDir>/tsconfig.spec.json" }
+    ]
+  },
+  "extensionsToTreatAsEsm": [".ts"],
+  "globalSetup": "<rootDir>/test/integration/global-setup.ts",
+  "globalTeardown": "<rootDir>/test/integration/global-teardown.ts",
+  "maxWorkers": 1,
+  "testTimeout": 60000
+}
