@@ -10,7 +10,7 @@ import { recordAuditProps } from '../../../../audit-logs/application/record-audi
 import { EntityType } from '../../../../audit-logs/domain/enums/entity-type.enum';
 import { CreateExpenseCommand } from '../../../../expenses/application/commands/create-expense/create-expense.command';
 import { ExpenseCategory } from '../../../../expenses/domain/enums/expense-category.enum';
-import { ReceiveStockCommand } from '../../../../inventories/application/commands/receive-stock/receive-stock.command';
+import { ReceiveStockLinesCommand } from '../../../../inventories/application/commands/receive-stock-lines/receive-stock-lines.command';
 import {
   type ISuppliersRepository,
   SUPPLIERS_REPOSITORY,
@@ -77,19 +77,19 @@ export class ConfirmGoodsReceiptHandler implements ICommandHandler<ConfirmGoodsR
         ),
       );
 
-      for (const line of stockLines) {
-        await this.commandBus.execute(
-          new ReceiveStockCommand(
-            line.lotNumber,
-            line.productId,
-            line.quantity,
-            line.unitCost,
-            line.expiresAt,
-            command.confirmedBy,
-            line.batchId,
-          ),
-        );
-      }
+      await this.commandBus.execute(
+        new ReceiveStockLinesCommand(
+          stockLines.map((line) => ({
+            lotNumber: line.lotNumber,
+            productId: line.productId,
+            quantity: line.quantity,
+            unitCost: line.unitCost,
+            expiresAt: line.expiresAt,
+            batchId: line.batchId,
+          })),
+          command.confirmedBy,
+        ),
+      );
 
       const supplier = await this.suppliersRepository.findByIdIncludingDeleted(
         goodsReceipt.getSupplierId(),

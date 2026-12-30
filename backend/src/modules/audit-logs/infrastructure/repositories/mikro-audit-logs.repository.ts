@@ -97,4 +97,13 @@ export class MikroAuditLogsRepository implements IAuditLogsRepository {
 
     return AuditLogMapper.toDomain(mikroAuditLog);
   }
+
+  public async createMany(auditLogs: AuditLog[]): Promise<void> {
+    if (auditLogs.length === 0) return;
+
+    await this.entityManager.insertMany(
+      MikroAuditLog,
+      auditLogs.map((auditLog) => AuditLogMapper.toMikroOrm(auditLog)),
+    );
+  }
 }

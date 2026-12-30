@@ -5,6 +5,7 @@ import { AUDIT_LOGS_REPOSITORY } from './domain/audit-logs.repository';
 import { MikroAuditLog } from './infrastructure/entities/mikro-audit-log.entity';
 import { MikroAuditLogsRepository } from './infrastructure/repositories/mikro-audit-logs.repository';
 import { RecordAuditLogHandler } from './application/commands/record-audit-log/record-audit-log.handler';
+import { RecordAuditLogsHandler } from './application/commands/record-audit-logs/record-audit-logs.handler';
 import { GetAuditLogHandler } from './application/queries/get-audit-log/get-audit-log.handler';
 import { ListAuditLogsHandler } from './application/queries/list-audit-logs/list-audit-logs.handler';
 import { AuditLogsController } from './presentation/audit-logs/audit-logs.controller';
@@ -18,6 +19,7 @@ import { AuditLogsController } from './presentation/audit-logs/audit-logs.contro
       useClass: MikroAuditLogsRepository,
     },
     RecordAuditLogHandler,
+    RecordAuditLogsHandler,
     GetAuditLogHandler,
     ListAuditLogsHandler,
   ],

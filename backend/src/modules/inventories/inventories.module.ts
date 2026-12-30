@@ -9,6 +9,8 @@ import { MikroInventory } from './infrastructure/entities/mikro-inventory.entity
 import { ReconcileBatchStockHandler } from './application/commands/reconcile-batch-stock/reconcile-batch-stock.handler';
 import { IssueBatchStockHandler } from './application/commands/issue-batch-stock/issue-batch-stock.handler';
 import { IssueStockHandler } from './application/commands/issue-stock/issue-stock.handler';
+import { IssueStockLinesHandler } from './application/commands/issue-stock-lines/issue-stock-lines.handler';
+import { ReceiveStockLinesHandler } from './application/commands/receive-stock-lines/receive-stock-lines.handler';
 import { RestockStockHandler } from './application/commands/restock-stock/restock-stock.handler';
 import { SecurityModule } from '../../shared/modules/security/security.module';
 import { GetInventorySummaryHandler } from './application/queries/get-inventory-summary/get-inventory-summary.handler';
@@ -26,9 +28,11 @@ import { BatchStatusSynchronizer } from './application/services/batch-status-syn
   providers: [
     { provide: INVENTORIES_REPOSITORY, useClass: MikroInventoriesRepository },
     ReceiveStockHandler,
+    ReceiveStockLinesHandler,
     ReconcileBatchStockHandler,
     IssueBatchStockHandler,
     IssueStockHandler,
+    IssueStockLinesHandler,
     RestockStockHandler,
     GetInventorySummaryHandler,
     GetInventoryAlertsHandler,

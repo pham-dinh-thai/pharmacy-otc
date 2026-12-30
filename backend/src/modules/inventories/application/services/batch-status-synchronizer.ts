@@ -10,9 +10,9 @@ import {
 } from '../../domain/inventories.repository';
 
 /**
- * Đồng bộ trạng thái lô ngay khi ứng dụng khởi động. Các lần đọc danh sách/chi
- * tiết lô cũng đồng bộ lại nên không cần cron; nếu không ai mở trang, trạng
- * thái trong DB sẽ được cập nhật ở lần đọc hoặc ghi kế tiếp.
+ * Đồng bộ cột `status` trong DB khi ứng dụng khởi động. Các lần nhập/xuất/kiểm kê
+ * cũng tự cập nhật trạng thái lô, còn đường đọc danh sách/chi tiết tính trạng thái
+ * hiệu dụng theo hạn dùng hiện tại mà không phải UPDATE DB.
  */
 @Injectable()
 export class BatchStatusSynchronizer implements OnApplicationBootstrap {

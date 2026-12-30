@@ -109,4 +109,64 @@ describe('MikroUnitOfWork (integration)', () => {
     expect(products).toHaveLength(0);
     expect(batches).toHaveLength(0);
   });
+
+  it('joins the active transaction for nested runs without savepoints or extra forks', async () => {
+    await RequestContext.create(orm.em, async () => {
+      const uow = new MikroUnitOfWork(orm.em);
+
+      await uow.run(async () => {
+        const outerTx = orm.em.getTransactionContext();
+        expect(outerTx).toBeDefined();
+
+        await uow.run(async () => {
+          expect(orm.em.getTransactionContext()).toBe(outerTx);
+
+          await uow.run(async () => {
+            expect(orm.em.getTransactionContext()).toBe(outerTx);
+            await orm.em.execute(
+              `insert into products (id, name, unit_price, created_at, updated_at)
+               values (?, ?, ?, now(), now())`,
+              [
+                '66666666-6666-4666-8666-666666666666',
+                'Nested commit',
+                '10000',
+              ],
+            );
+          });
+        });
+      });
+    });
+
+    const rows = await orm.em
+      .fork()
+      .execute<{ id: string }[]>(`select id from products`);
+
+    expect(rows).toHaveLength(1);
+  });
+
+  it('rolls back outer writes when a nested UoW callback fails and is not swallowed', async () => {
+    await expect(
+      RequestContext.create(orm.em, async () => {
+        const uow = new MikroUnitOfWork(orm.em);
+
+        return uow.run(async () => {
+          await orm.em.execute(
+            `insert into products (id, name, unit_price, created_at, updated_at)
+             values (?, ?, ?, now(), now())`,
+            ['77777777-7777-4777-8777-777777777777', 'Outer insert', '10000'],
+          );
+
+          await uow.run(async () => {
+            throw new Error('inner failure');
+          });
+        });
+      }),
+    ).rejects.toThrow('inner failure');
+
+    const rows = await orm.em
+      .fork()
+      .execute<{ id: string }[]>(`select id from products`);
+
+    expect(rows).toHaveLength(0);
+  });
 });

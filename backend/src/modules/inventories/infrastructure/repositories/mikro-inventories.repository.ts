@@ -16,18 +16,19 @@ import {
   LowStockAlert,
 } from '../../domain/inventories.repository';
 import {
-  EntityManager,
   type FilterQuery,
   ForeignKeyConstraintViolationException,
   LockMode,
   UniqueConstraintViolationException,
 } from '@mikro-orm/core';
+import { EntityManager } from '@mikro-orm/postgresql';
 import { Batch } from '../../domain/batch/batch.entity';
 import { Inventory } from '../../domain/inventory.aggregate';
 import { MikroBatch } from '../entities/mikro-batch.entity';
 import { MikroInventory } from '../entities/mikro-inventory.entity';
 import { BatchMapper } from '../mappers/batch.mapper';
 import { todayInInventoryZone } from '../../domain/batch/batch-expiry';
+import { BatchStatus } from '../../domain/batch/batch-status.enum';
 import { likePattern } from '../../../../shared/utils/list-filters';
 
 type LowStockRow = {
@@ -184,20 +185,21 @@ export class MikroInventoriesRepository implements IInventoriesRepository {
   public async findBatchesPage(
     filters: FindBatchesFilters = {},
   ): Promise<BatchPage> {
-    await this.syncBatchStatuses();
-
+    const now = new Date();
+    const todayStart = new Date(`${todayInInventoryZone(now)}T00:00:00.000Z`);
     const pattern = likePattern(filters.lotNumber ?? undefined);
 
     const where: FilterQuery<MikroBatch> = {
       ...(filters.productId ? { productId: filters.productId } : {}),
-      ...(filters.status && filters.status !== 'all'
-        ? { status: filters.status }
-        : {}),
       ...(pattern ? { lotNumber: { $ilike: pattern } } : {}),
       ...(filters.expiresBefore
         ? { expiresAt: { $lte: filters.expiresBefore } }
         : {}),
     };
+    Object.assign(
+      where,
+      this.effectiveStatusFilter(filters.status, todayStart),
+    );
 
     const [rows, total] = await this.entityManager.findAndCount(
       MikroBatch,
@@ -210,17 +212,45 @@ export class MikroInventoriesRepository implements IInventoriesRepository {
     );
 
     return {
-      items: rows.map((row) => BatchMapper.toDomain(row)),
+      items: rows.map((row) => {
+        const batch = BatchMapper.toDomain(row);
+        batch.refreshStatus(now);
+        return batch;
+      }),
       total,
     };
   }
 
   public async findBatchById(id: string): Promise<Batch | null> {
-    await this.syncBatchStatuses();
-
     const row = await this.entityManager.findOne(MikroBatch, { id });
 
-    return row ? BatchMapper.toDomain(row) : null;
+    if (!row) return null;
+
+    const batch = BatchMapper.toDomain(row);
+    batch.refreshStatus();
+
+    return batch;
+  }
+
+  /**
+   * Lọc theo trạng thái hiệu dụng tại thời điểm đọc (số lượng + hạn dùng) thay vì
+   * UPDATE bảng batches trên mỗi GET; cột `status` vẫn được đồng bộ lúc startup
+   * và sau mỗi lần nhập/xuất/kiểm kê.
+   */
+  private effectiveStatusFilter(
+    status: BatchStatus | 'all' | undefined,
+    todayStart: Date,
+  ): FilterQuery<MikroBatch> {
+    switch (status) {
+      case BatchStatus.OUT:
+        return { quantity: 0 };
+      case BatchStatus.EXPIRED:
+        return { quantity: { $gt: 0 }, expiresAt: { $lt: todayStart } };
+      case BatchStatus.ACTIVE:
+        return { quantity: { $gt: 0 }, expiresAt: { $gte: todayStart } };
+      default:
+        return {};
+    }
   }
 
   public async findByProductId(
@@ -248,36 +278,121 @@ export class MikroInventoriesRepository implements IInventoriesRepository {
     );
   }
 
-  public async save(inventory: Inventory): Promise<Inventory> {
-    try {
-      const news = inventory.getNewBatches();
+  public async findByProductIds(
+    productIds: string[],
+    options: FindInventoryOptions = {},
+  ): Promise<Map<string, Inventory>> {
+    const uniqueIds = [...new Set(productIds)];
+    if (uniqueIds.length === 0) return new Map();
 
-      if (news.length) {
+    const mikroBatches = await this.entityManager.find(
+      MikroBatch,
+      { productId: { $in: uniqueIds } },
+      {
+        orderBy: {
+          productId: 'asc',
+          expiresAt: 'asc',
+          createdAt: 'asc',
+          id: 'asc',
+        },
+        lockMode: options.forUpdate ? LockMode.PESSIMISTIC_WRITE : undefined,
+      },
+    );
+
+    const batchesByProduct = new Map<string, Batch[]>();
+    for (const mikroBatch of mikroBatches) {
+      const list = batchesByProduct.get(mikroBatch.productId) ?? [];
+      list.push(BatchMapper.toDomain(mikroBatch));
+      batchesByProduct.set(mikroBatch.productId, list);
+    }
+
+    return new Map(
+      [...batchesByProduct.entries()].map(([productId, batches]) => [
+        productId,
+        Inventory.fromPersistent(productId, batches),
+      ]),
+    );
+  }
+
+  public async findExistingBatchIds(batchIds: string[]): Promise<Set<string>> {
+    const uniqueIds = [...new Set(batchIds)];
+    if (uniqueIds.length === 0) return new Set();
+
+    const rows = await this.entityManager.find(
+      MikroBatch,
+      { id: { $in: uniqueIds } },
+      { fields: ['id'] },
+    );
+
+    return new Set(rows.map((row) => row.id));
+  }
+
+  public async save(inventory: Inventory): Promise<Inventory> {
+    await this.saveMany([inventory]);
+
+    return inventory;
+  }
+
+  public async saveMany(inventories: Inventory[]): Promise<void> {
+    const newsById = new Map<string, Batch>();
+    const updatesById = new Map<string, Batch>();
+
+    for (const inventory of inventories) {
+      for (const batch of inventory.getNewBatches()) {
+        newsById.set(batch.getId(), batch);
+      }
+
+      for (const batch of inventory.getUpdatedBatches()) {
+        updatesById.set(batch.getId(), batch);
+      }
+    }
+
+    await this.persistBatchWrites(
+      [...newsById.values()],
+      [...updatesById.values()].filter((batch) => !newsById.has(batch.getId())),
+    );
+  }
+
+  public async insertBatches(batches: Batch[]): Promise<void> {
+    await this.persistBatchWrites(batches, []);
+  }
+
+  /** Ghi toàn bộ lô mới trong 1 insertMany và toàn bộ lô đổi trong 1 câu UPDATE. */
+  private async persistBatchWrites(
+    news: Batch[],
+    updates: Batch[],
+  ): Promise<void> {
+    if (news.length === 0 && updates.length === 0) return;
+
+    try {
+      if (news.length > 0) {
         await this.entityManager.insertMany(
           MikroBatch,
           news.map((batch) => BatchMapper.toMikroOrm(batch)),
         );
       }
 
-      const updates = [
-        ...new Map(
-          inventory.getUpdatedBatches().map((batch) => [batch.getId(), batch]),
-        ).values(),
-      ];
+      if (updates.length > 0) {
+        const valuesList = updates
+          .map(() => '(?::uuid, ?::int, ?::text, ?::timestamptz)')
+          .join(', ');
 
-      for (const batch of updates) {
-        await this.entityManager.nativeUpdate(
-          MikroBatch,
-          { id: batch.getId() },
-          {
-            quantity: batch.getQuantity(),
-            status: batch.getStatus(),
-            updatedAt: batch.getUpdatedAt(),
-          },
+        await this.entityManager.execute(
+          `update batches as b
+           set quantity = v.quantity,
+               status = v.status,
+               updated_at = v.updated_at
+           from (values ${valuesList}) as v(id, quantity, status, updated_at)
+           where b.id = v.id`,
+          updates.flatMap((batch) => [
+            batch.getId(),
+            batch.getQuantity(),
+            batch.getStatus(),
+            batch.getUpdatedAt(),
+          ]),
+          'run',
         );
       }
-
-      return inventory;
     } catch (e) {
       if (e instanceof UniqueConstraintViolationException) {
         throw new ConflictException(

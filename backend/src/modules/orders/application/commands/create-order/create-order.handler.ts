@@ -7,10 +7,7 @@ import {
 import { RecordAuditLogCommand } from '../../../../audit-logs/application/commands/record-audit-log/record-audit-log.command';
 import { recordAuditProps } from '../../../../audit-logs/application/record-audit-log-props';
 import { EntityType } from '../../../../audit-logs/domain/enums/entity-type.enum';
-import {
-  type IssueStockResult,
-  IssueStockCommand,
-} from '../../../../inventories/application/commands/issue-stock/issue-stock.command';
+import { IssueStockLinesCommand } from '../../../../inventories/application/commands/issue-stock-lines/issue-stock-lines.command';
 import { Order } from '../../../domain/order.aggregate';
 import { OrderLine } from '../../../domain/order-line.entity';
 import {
@@ -52,20 +49,20 @@ export class CreateOrderHandler implements ICommandHandler<CreateOrderCommand> {
         note: command.note,
       });
 
-      const stock: IssueStockResult[] = [];
+      const orderLines = order.getLines();
+      const { results: stock } = await this.commandBus.execute(
+        new IssueStockLinesCommand(
+          orderLines.map((line) => ({
+            productId: line.getProductId(),
+            quantity: line.getQuantity(),
+          })),
+          command.headers,
+        ),
+      );
 
-      for (const line of order.getLines()) {
-        const issued = await this.commandBus.execute(
-          new IssueStockCommand(
-            line.getProductId(),
-            line.getQuantity(),
-            command.headers,
-          ),
-        );
-
-        line.assignBatches(issued.issued);
-        stock.push(issued);
-      }
+      orderLines.forEach((line, index) => {
+        line.assignBatches(stock[index].issued);
+      });
 
       // Persist the batch allocation together with the order lines so a later
       // cancellation can restock without reading audit logs.

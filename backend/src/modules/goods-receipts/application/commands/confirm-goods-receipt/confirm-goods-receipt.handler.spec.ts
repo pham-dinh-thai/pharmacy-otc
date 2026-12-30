@@ -5,7 +5,7 @@ import { RecordAuditLogCommand } from '../../../../audit-logs/application/comman
 import { EntityType } from '../../../../audit-logs/domain/enums/entity-type.enum';
 import { CreateExpenseCommand } from '../../../../expenses/application/commands/create-expense/create-expense.command';
 import { ExpenseCategory } from '../../../../expenses/domain/enums/expense-category.enum';
-import { ReceiveStockCommand } from '../../../../inventories/application/commands/receive-stock/receive-stock.command';
+import { ReceiveStockLinesCommand } from '../../../../inventories/application/commands/receive-stock-lines/receive-stock-lines.command';
 import { Supplier } from '../../../../suppliers/domain/supplier.aggregate';
 import type { ISuppliersRepository } from '../../../../suppliers/domain/suppliers.repository';
 import {
@@ -152,15 +152,19 @@ describe('ConfirmGoodsReceiptHandler', () => {
 
     const line = receipt.getGoodsReceiptLines()[0];
     expect(line.getBatchId()).toMatch(UUID_V4_REGEX);
-    expect(stockCommand).toBeInstanceOf(ReceiveStockCommand);
+    expect(stockCommand).toBeInstanceOf(ReceiveStockLinesCommand);
     expect(stockCommand).toMatchObject({
-      lotNumber: 'LOT-001',
-      productId: PRODUCT_ID,
-      quantity: 10,
-      unitCost: '2500',
-      expiresAt: EXPIRES_AT,
+      lines: [
+        {
+          lotNumber: 'LOT-001',
+          productId: PRODUCT_ID,
+          quantity: 10,
+          unitCost: '2500',
+          expiresAt: EXPIRES_AT,
+          batchId: line.getBatchId(),
+        },
+      ],
       createdBy: CONFIRMED_BY,
-      batchId: line.getBatchId(),
     });
 
     expect(expenseCommand).toBeInstanceOf(CreateExpenseCommand);
@@ -176,7 +180,7 @@ describe('ConfirmGoodsReceiptHandler', () => {
     });
   });
 
-  it('dispatches one stock command per receipt line with distinct batch ids', async () => {
+  it('dispatches one batched stock command carrying every line with distinct batch ids', async () => {
     const receipt = createReceipt([
       createLine({ lotNumber: 'LOT-001' }),
       createLine({ lotNumber: 'LOT-002' }),
@@ -191,20 +195,19 @@ describe('ConfirmGoodsReceiptHandler', () => {
     const stockCommands = execute.mock.calls
       .map((call) => call[0])
       .filter(
-        (command): command is ReceiveStockCommand =>
-          command instanceof ReceiveStockCommand,
+        (command): command is ReceiveStockLinesCommand =>
+          command instanceof ReceiveStockLinesCommand,
       );
 
-    expect(stockCommands).toHaveLength(3);
-    expect(stockCommands.map((command) => command.lotNumber)).toEqual([
+    expect(stockCommands).toHaveLength(1);
+    const lines = stockCommands[0].lines;
+    expect(lines.map((line) => line.lotNumber)).toEqual([
       'LOT-001',
       'LOT-002',
       'LOT-003',
     ]);
-    expect(stockCommands[2].productId).toBe(OTHER_PRODUCT_ID);
-    expect(new Set(stockCommands.map((command) => command.batchId)).size).toBe(
-      3,
-    );
+    expect(lines[2].productId).toBe(OTHER_PRODUCT_ID);
+    expect(new Set(lines.map((line) => line.batchId)).size).toBe(3);
   });
 
   it('rejects an unknown receipt', async () => {

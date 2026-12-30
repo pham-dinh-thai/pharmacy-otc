@@ -130,8 +130,6 @@ export class MikroOrdersRepository implements IOrdersRepository {
       const { order: mikroOrder, lines } = OrderMapper.toMikro(order);
 
       this.entityManager.persist(mikroOrder);
-      await this.entityManager.flush();
-
       this.entityManager.persist(lines);
       await this.entityManager.flush();
 

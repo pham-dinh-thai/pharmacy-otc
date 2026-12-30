@@ -68,6 +68,11 @@ const setup = (inventory: Inventory | null) => {
 
   const repository: IInventoriesRepository = {
     findByProductId,
+    findByProductIds: jest.fn<IInventoriesRepository['findByProductIds']>(),
+    findExistingBatchIds:
+      jest.fn<IInventoriesRepository['findExistingBatchIds']>(),
+    saveMany: jest.fn<IInventoriesRepository['saveMany']>(),
+    insertBatches: jest.fn<IInventoriesRepository['insertBatches']>(),
     findBatchesPage: jest.fn<IInventoriesRepository['findBatchesPage']>(),
     findBatchById: jest.fn<IInventoriesRepository['findBatchById']>(),
     syncBatchStatuses: jest.fn<IInventoriesRepository['syncBatchStatuses']>(),

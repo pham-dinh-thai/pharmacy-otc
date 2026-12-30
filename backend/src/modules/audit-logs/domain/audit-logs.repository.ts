@@ -29,6 +29,9 @@ export interface IAuditLogsRepository {
   findPage(options: FindAuditLogsOptions): Promise<AuditLogPage>;
 
   create(auditLog: AuditLog): Promise<AuditLog>;
+
+  /** Ghi nhiều bản ghi audit trong một câu INSERT, không flush cả UoW. */
+  createMany(auditLogs: AuditLog[]): Promise<void>;
 }
 
 export const AUDIT_LOGS_REPOSITORY = 'IAuditLogsRepository';

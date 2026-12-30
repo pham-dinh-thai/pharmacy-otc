@@ -7,12 +7,9 @@ import {
 import { RecordAuditLogCommand } from '../../../../audit-logs/application/commands/record-audit-log/record-audit-log.command';
 import { recordAuditProps } from '../../../../audit-logs/application/record-audit-log-props';
 import { EntityType } from '../../../../audit-logs/domain/enums/entity-type.enum';
-import { BatchStatus } from '../../../domain/batch/batch-status.enum';
+import type { BatchStatus } from '../../../domain/batch/batch-status.enum';
 import { StockQuantity } from '../../../domain/batch/value-objects/stock-quantity.value-object';
-import {
-  InsufficientStockException,
-  InventoryNotFoundException,
-} from '../../../domain/exceptions/inventory.exceptions';
+import { InventoryNotFoundException } from '../../../domain/exceptions/inventory.exceptions';
 import {
   type IInventoriesRepository,
   INVENTORIES_REPOSITORY,
@@ -21,6 +18,7 @@ import {
   type IssueStockResult,
   IssueStockCommand,
 } from './issue-stock.command';
+import { selectFefoAllocations } from './fefo-allocation';
 
 type IssuedBatchEvent = {
   batchId: string;
@@ -58,49 +56,22 @@ export class IssueStockHandler implements ICommandHandler<IssueStockCommand> {
         throw new InventoryNotFoundException(command.productId);
       }
 
-      const now = new Date();
-      const usableBatches = inventory
-        .getBatches()
-        .filter(
-          (batch) =>
-            batch.getStatus() === BatchStatus.ACTIVE &&
-            !batch.isExpired(now) &&
-            batch.getQuantity() > 0,
-        )
-        .sort(
-          (left, right) =>
-            left.getExpiresAt().getTime() - right.getExpiresAt().getTime() ||
-            left.getCreatedAt().getTime() - right.getCreatedAt().getTime() ||
-            left.getId().localeCompare(right.getId()),
-        );
-
-      const available = usableBatches.reduce(
-        (sum, batch) => sum + batch.getQuantity(),
-        0,
+      const allocations = selectFefoAllocations(
+        inventory.getBatches(),
+        command.quantity,
       );
 
-      if (available < command.quantity) {
-        throw new InsufficientStockException(available, command.quantity);
-      }
-
       const issuedEvents: IssuedBatchEvent[] = [];
-      let remaining = command.quantity;
 
-      for (const batch of usableBatches) {
-        if (remaining === 0) break;
-
-        const quantity = Math.min(batch.getQuantity(), remaining);
-        const beforeQuantity = batch.getQuantity();
-
-        inventory.issueStock(batch.getId(), quantity);
-        remaining -= quantity;
+      for (const { batch, quantity, beforeQuantity } of allocations) {
+        const afterQuantity = inventory.issueStock(batch.getId(), quantity);
 
         issuedEvents.push({
           batchId: batch.getId(),
           productId: batch.getProductId(),
           lotNumber: batch.getLotNumber(),
           beforeQuantity,
-          afterQuantity: batch.getQuantity(),
+          afterQuantity,
           unitCost: batch.getUnitCost(),
           status: batch.getStatus(),
           expiresAt: batch.getExpiresAt(),

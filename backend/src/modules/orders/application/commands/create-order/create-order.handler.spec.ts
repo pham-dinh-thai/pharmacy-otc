@@ -4,7 +4,7 @@ import type { IUnitOfWork } from '../../../../../shared/modules/unit-of-work/uni
 import { systemActorHeaders } from '../../../../../shared/types/actor-headers';
 import { RecordAuditLogCommand } from '../../../../audit-logs/application/commands/record-audit-log/record-audit-log.command';
 import { EntityType } from '../../../../audit-logs/domain/enums/entity-type.enum';
-import { IssueStockCommand } from '../../../../inventories/application/commands/issue-stock/issue-stock.command';
+import { IssueStockLinesCommand } from '../../../../inventories/application/commands/issue-stock-lines/issue-stock-lines.command';
 import { OrderStatus } from '../../../domain/enums/order-status.enum';
 import { Order } from '../../../domain/order.aggregate';
 import { OrderLine } from '../../../domain/order-line.entity';
@@ -47,10 +47,12 @@ const setup = (existing: Order | null = null) => {
     Promise.resolve(value),
   );
   const execute = jest.fn<CommandBus['execute']>((issuedCommand) => {
-    if (issuedCommand instanceof IssueStockCommand) {
+    if (issuedCommand instanceof IssueStockLinesCommand) {
       return Promise.resolve({
-        productId: issuedCommand.productId,
-        issued: [{ batchId: BATCH_ID, quantity: issuedCommand.quantity }],
+        results: issuedCommand.lines.map((line) => ({
+          productId: line.productId,
+          issued: [{ batchId: BATCH_ID, quantity: line.quantity }],
+        })),
       });
     }
 
@@ -98,14 +100,13 @@ describe('CreateOrderHandler', () => {
     const stockCommand = execute.mock.calls
       .map(([issuedCommand]) => issuedCommand)
       .find(
-        (issuedCommand): issuedCommand is IssueStockCommand =>
-          issuedCommand instanceof IssueStockCommand,
+        (issuedCommand): issuedCommand is IssueStockLinesCommand =>
+          issuedCommand instanceof IssueStockLinesCommand,
       );
 
-    expect(stockCommand).toBeInstanceOf(IssueStockCommand);
+    expect(stockCommand).toBeInstanceOf(IssueStockLinesCommand);
     expect(stockCommand).toMatchObject({
-      productId: PRODUCT_ID,
-      quantity: 3,
+      lines: [{ productId: PRODUCT_ID, quantity: 3 }],
       headers,
     });
 

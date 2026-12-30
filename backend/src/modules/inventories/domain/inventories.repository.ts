@@ -79,6 +79,15 @@ export interface IInventoriesRepository {
     options?: FindInventoryOptions,
   ): Promise<Inventory | null>;
 
+  /** Gom lô của nhiều sản phẩm trong một truy vấn (khoá FOR UPDATE nếu bật), map theo productId. */
+  findByProductIds(
+    productIds: string[],
+    options?: FindInventoryOptions,
+  ): Promise<Map<string, Inventory>>;
+
+  /** Trả về các batchId đã tồn tại trong bảng batches. */
+  findExistingBatchIds(batchIds: string[]): Promise<Set<string>>;
+
   findBatchesPage(filters?: FindBatchesFilters): Promise<BatchPage>;
 
   findBatchById(id: string): Promise<Batch | null>;
@@ -93,6 +102,11 @@ export interface IInventoriesRepository {
   findAlerts(filters: FindInventoryAlertsFilters): Promise<InventoryAlerts>;
 
   save(inventory: Inventory): Promise<Inventory>;
+
+  /** Ghi lô mới (insertMany) và lô cập nhật (1 câu UPDATE gom nhóm) cho nhiều inventory. */
+  saveMany(inventories: Inventory[]): Promise<void>;
+
+  insertBatches(batches: Batch[]): Promise<void>;
 }
 
 export const INVENTORIES_REPOSITORY = 'IInventoriesRepository';
