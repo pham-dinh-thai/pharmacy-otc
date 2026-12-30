@@ -57,8 +57,6 @@ describe('CreateProductHandler', () => {
         findPage: jest.fn(),
         findById: jest.fn(),
         findByIdIncludingDeleted: jest.fn(),
-        findCategoryIds: jest.fn(),
-        existsById: jest.fn(),
         existsBySku,
         findActiveByIds: jest.fn(),
         update: jest.fn(),

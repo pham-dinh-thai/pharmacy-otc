@@ -1,13 +1,15 @@
 import { Module } from '@nestjs/common';
-import { CategoriesModule } from '../categories/categories.module';
-import { ProductsModule } from '../products/products.module';
+import { STOREFRONT_REPOSITORY } from './domain/storefront.repository';
+import { MikroStorefrontRepository } from './infrastructure/repositories/mikro-storefront.repository';
 import { StorefrontService } from './application/storefront.service';
 import { StorefrontController } from './presentation/storefront.controller';
 
 @Module({
-  imports: [ProductsModule, CategoriesModule],
   controllers: [StorefrontController],
-  providers: [StorefrontService],
+  providers: [
+    StorefrontService,
+    { provide: STOREFRONT_REPOSITORY, useClass: MikroStorefrontRepository },
+  ],
   exports: [StorefrontService],
 })
 export class StorefrontModule {}

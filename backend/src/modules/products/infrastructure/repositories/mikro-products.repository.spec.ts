@@ -57,10 +57,7 @@ const setup = () => {
 
     return Promise.resolve([]);
   });
-  const execute = jest.fn<
-    (sql: string, params?: unknown[]) => Promise<unknown>
-  >(() => Promise.resolve([]));
-  const getConnection = jest.fn(() => ({ execute }));
+
   const persist = jest.fn<(entity: unknown) => void>();
   const flush = jest.fn<() => Promise<void>>(() => Promise.resolve());
   const nativeDelete = jest.fn<
@@ -83,12 +80,10 @@ const setup = () => {
       flush,
       nativeDelete,
       insertMany,
-      getConnection,
     } as unknown as EntityManager),
     findAndCount,
     findOne,
     find,
-    execute,
     persist,
     flush,
     nativeDelete,
@@ -213,36 +208,6 @@ describe('MikroProductsRepository', () => {
         expect.anything(),
         expect.anything(),
       );
-    });
-  });
-
-  describe('countByCategoryIds', () => {
-    it('counts non-deleted products per category in one grouped query', async () => {
-      const { repository, execute } = setup();
-      execute.mockResolvedValue([
-        { category_id: CATEGORY_ID_1, product_count: 4 },
-      ]);
-
-      const result = await repository.countByCategoryIds([
-        CATEGORY_ID_1,
-        CATEGORY_ID_2,
-      ]);
-
-      expect(execute).toHaveBeenCalledTimes(1);
-      const [sql, params] = execute.mock.calls[0];
-      expect(sql).toContain('group by pc.category_id');
-      expect(sql).toContain('p.deleted_at is null');
-      expect(params).toEqual([CATEGORY_ID_1, CATEGORY_ID_2]);
-      expect(result).toEqual(new Map([[CATEGORY_ID_1, 4]]));
-    });
-
-    it('does not query when categoryIds is empty', async () => {
-      const { repository, execute } = setup();
-
-      await expect(repository.countByCategoryIds([])).resolves.toEqual(
-        new Map(),
-      );
-      expect(execute).not.toHaveBeenCalled();
     });
   });
 
