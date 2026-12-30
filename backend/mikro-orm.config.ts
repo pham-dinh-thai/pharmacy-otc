@@ -94,7 +94,10 @@ export default defineConfig({
     MikroNotification,
   ],
 
-  debug: process.env.NODE_ENV !== 'production',
+  debug:
+    process.env.MIKRO_ORM_DEBUG !== undefined
+      ? process.env.MIKRO_ORM_DEBUG === 'true'
+      : process.env.NODE_ENV !== 'production',
 
   migrations: {
     tableName: 'mikro_orm_migrations',

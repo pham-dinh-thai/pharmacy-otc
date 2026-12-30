@@ -10,6 +10,7 @@ import {
 import type {
   StorefrontCategory,
   StorefrontProduct,
+  StorefrontProductCategory,
   StorefrontProductPage,
 } from './storefront.read-model';
 
@@ -33,30 +34,17 @@ export class StorefrontService {
       new GetCategoriesQuery(undefined, false, 1, 100),
     );
 
-    return Promise.all(
-      page.items.map(async (category) => {
-        const products = await this.queryBus.execute(
-          new GetProductsQuery(
-            undefined,
-            false,
-            category.id,
-            undefined,
-            undefined,
-            undefined,
-            1,
-            1,
-          ),
-        );
-
-        return {
-          id: category.id,
-          name: category.name,
-          slug: category.slug,
-          description: category.description,
-          productCount: products.total,
-        };
-      }),
+    const productCounts = await this.productsRepository.countByCategoryIds(
+      page.items.map((category) => category.id),
     );
+
+    return page.items.map((category) => ({
+      id: category.id,
+      name: category.name,
+      slug: category.slug,
+      description: category.description,
+      productCount: productCounts.get(category.id) ?? 0,
+    }));
   }
 
   public async listProducts(
@@ -75,7 +63,7 @@ export class StorefrontService {
           filters.limit,
         ),
       ),
-      this.listCategories(),
+      this.listCategoryRefs(),
     ]);
 
     return {
@@ -106,7 +94,7 @@ export class StorefrontService {
     const [detail, stock, categories] = await Promise.all([
       this.queryBus.execute(new GetProductQuery(id)),
       this.productsRepository.findStockQuantities([id]),
-      this.listCategories(),
+      this.listCategoryRefs(),
     ]);
 
     if (detail.deletedAt) {
@@ -130,11 +118,19 @@ export class StorefrontService {
     );
   }
 
+  private async listCategoryRefs(): Promise<StorefrontProductCategory[]> {
+    const page = await this.queryBus.execute(
+      new GetCategoriesQuery(undefined, false, 1, 100),
+    );
+
+    return page.items.map(({ id, name, slug }) => ({ id, name, slug }));
+  }
+
   private toProduct(
     product: Omit<StorefrontProduct, 'inStock' | 'categories'> & {
       categoryIds: string[];
     },
-    categories: StorefrontCategory[],
+    categories: StorefrontProductCategory[],
   ): StorefrontProduct {
     const { categoryIds, ...rest } = product;
 

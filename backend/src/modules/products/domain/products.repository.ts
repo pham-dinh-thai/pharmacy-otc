@@ -29,6 +29,9 @@ export interface IProductsRepository {
   /** Tồn thực tế theo productId, lấy từ view `inventories`. */
   findStockQuantities(productIds: string[]): Promise<Map<string, number>>;
 
+  /** Số sản phẩm chưa xoá theo categoryId (category không có sản phẩm sẽ không có trong map). */
+  countByCategoryIds(categoryIds: string[]): Promise<Map<string, number>>;
+
   existsById(id: string): Promise<boolean>;
 
   existsBySku(sku: string, excludeId?: string): Promise<boolean>;

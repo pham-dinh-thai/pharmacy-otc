@@ -7,13 +7,17 @@ import { MikroInventory } from '../../../inventories/infrastructure/entities/mik
 import { Product } from '../../domain/product.aggregate';
 
 const PRODUCT_ID = '4e770b20-0ab6-494a-9bfd-e475e07c7a17';
+const OTHER_PRODUCT_ID = '6f88c331-1bc7-4d5e-8e1f-a7c2d9e40b11';
 const CATEGORY_ID_1 = '7d0d2c55-9a9d-4c7d-9f6a-3f7f5a1b2c3d';
 const CATEGORY_ID_2 = '9b781a20-0ab6-494a-9bfd-e475e07c7a17';
 const DELETED_AT = new Date('2026-02-01T00:00:00Z');
 
-const persistentProduct = (deletedAt: Date | null = null): MikroProduct =>
+const persistentProduct = (
+  deletedAt: Date | null = null,
+  id = PRODUCT_ID,
+): MikroProduct =>
   Object.assign(new MikroProduct(), {
-    id: PRODUCT_ID,
+    id,
     name: 'Thuốc OTC',
     unitPrice: 12500n,
     deletedAt,
@@ -43,7 +47,9 @@ const setup = () => {
     (entity: unknown, where: unknown, options?: unknown) => Promise<any[]>
   >((entity) => {
     if (entity === MikroProductCategory) {
-      return Promise.resolve([{ categoryId: CATEGORY_ID_1 }]);
+      return Promise.resolve([
+        { productId: PRODUCT_ID, categoryId: CATEGORY_ID_1 },
+      ]);
     }
     if (entity === MikroInventory) {
       return Promise.resolve([{ productId: PRODUCT_ID, totalQuantity: 10 }]);
@@ -51,6 +57,10 @@ const setup = () => {
 
     return Promise.resolve([]);
   });
+  const execute = jest.fn<
+    (sql: string, params?: unknown[]) => Promise<unknown>
+  >(() => Promise.resolve([]));
+  const getConnection = jest.fn(() => ({ execute }));
   const persist = jest.fn<(entity: unknown) => void>();
   const flush = jest.fn<() => Promise<void>>(() => Promise.resolve());
   const nativeDelete = jest.fn<
@@ -73,10 +83,12 @@ const setup = () => {
       flush,
       nativeDelete,
       insertMany,
+      getConnection,
     } as unknown as EntityManager),
     findAndCount,
     findOne,
     find,
+    execute,
     persist,
     flush,
     nativeDelete,
@@ -150,6 +162,87 @@ describe('MikroProductsRepository', () => {
       expect(findAndCount.mock.calls[0][1]).toMatchObject({
         id: { $in: [PRODUCT_ID] },
       });
+    });
+
+    it('loads category links for the whole page in a single query', async () => {
+      const { repository, findAndCount, find } = setup();
+      findAndCount.mockResolvedValue([
+        [
+          persistentProduct(null, PRODUCT_ID),
+          persistentProduct(null, OTHER_PRODUCT_ID),
+        ],
+        2,
+      ]);
+      find.mockImplementation((_entity, where) => {
+        if (
+          JSON.stringify(where) ===
+          JSON.stringify({ productId: { $in: [PRODUCT_ID, OTHER_PRODUCT_ID] } })
+        ) {
+          return Promise.resolve([
+            { productId: PRODUCT_ID, categoryId: CATEGORY_ID_1 },
+            { productId: PRODUCT_ID, categoryId: CATEGORY_ID_2 },
+          ]);
+        }
+
+        return Promise.resolve([]);
+      });
+
+      const result = await repository.findPage({ limit: 10 });
+
+      expect(find).toHaveBeenCalledTimes(1);
+      expect(find).toHaveBeenCalledWith(
+        MikroProductCategory,
+        { productId: { $in: [PRODUCT_ID, OTHER_PRODUCT_ID] } },
+        { fields: ['productId', 'categoryId'] },
+      );
+      expect(result.items[0].getCategoryIds()).toEqual([
+        CATEGORY_ID_1,
+        CATEGORY_ID_2,
+      ]);
+      expect(result.items[1].getCategoryIds()).toEqual([]);
+    });
+
+    it('does not query category links when the page is empty', async () => {
+      const { repository, findAndCount, find } = setup();
+      findAndCount.mockResolvedValue([[], 0]);
+
+      await repository.findPage({ limit: 10 });
+
+      expect(find).not.toHaveBeenCalledWith(
+        MikroProductCategory,
+        expect.anything(),
+        expect.anything(),
+      );
+    });
+  });
+
+  describe('countByCategoryIds', () => {
+    it('counts non-deleted products per category in one grouped query', async () => {
+      const { repository, execute } = setup();
+      execute.mockResolvedValue([
+        { category_id: CATEGORY_ID_1, product_count: 4 },
+      ]);
+
+      const result = await repository.countByCategoryIds([
+        CATEGORY_ID_1,
+        CATEGORY_ID_2,
+      ]);
+
+      expect(execute).toHaveBeenCalledTimes(1);
+      const [sql, params] = execute.mock.calls[0];
+      expect(sql).toContain('group by pc.category_id');
+      expect(sql).toContain('p.deleted_at is null');
+      expect(params).toEqual([CATEGORY_ID_1, CATEGORY_ID_2]);
+      expect(result).toEqual(new Map([[CATEGORY_ID_1, 4]]));
+    });
+
+    it('does not query when categoryIds is empty', async () => {
+      const { repository, execute } = setup();
+
+      await expect(repository.countByCategoryIds([])).resolves.toEqual(
+        new Map(),
+      );
+      expect(execute).not.toHaveBeenCalled();
     });
   });
 

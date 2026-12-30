@@ -61,13 +61,17 @@ const detail = (deletedAt: Date | null = null) =>
 const setup = (
   execute: (query: unknown) => Promise<unknown>,
   stock = new Map<string, number>([[PRODUCT_ID, 12]]),
+  categoryCounts = new Map<string, number>([[CATEGORY_ID, 1]]),
 ) => {
   const queryBusExecute = jest.fn(execute);
   const queryBus = { execute: queryBusExecute } as unknown as QueryBus;
   const productsRepository = {
     findStockQuantities: jest
-      .fn<() => Promise<Map<string, number>>>()
+      .fn<(productIds: string[]) => Promise<Map<string, number>>>()
       .mockResolvedValue(stock),
+    countByCategoryIds: jest
+      .fn<(categoryIds: string[]) => Promise<Map<string, number>>>()
+      .mockResolvedValue(categoryCounts),
   };
   const service = new StorefrontService(queryBus, productsRepository as never);
 
@@ -103,8 +107,9 @@ const executeFor = ({
 };
 
 describe('StorefrontService', () => {
-  it('returns active categories only', async () => {
-    const { service, queryBusExecute } = setup(executeFor());
+  it('returns active categories only with batched product counts', async () => {
+    const { service, queryBusExecute, productsRepository } =
+      setup(executeFor());
 
     await expect(service.listCategories()).resolves.toEqual([
       {
@@ -118,10 +123,43 @@ describe('StorefrontService', () => {
     expect(queryBusExecute).toHaveBeenCalledWith(
       expect.objectContaining({ deleted: false }),
     );
+    expect(queryBusExecute).not.toHaveBeenCalledWith(
+      expect.any(GetProductsQuery),
+    );
+    expect(productsRepository.countByCategoryIds).toHaveBeenCalledTimes(1);
+    expect(productsRepository.countByCategoryIds).toHaveBeenCalledWith([
+      CATEGORY_ID,
+    ]);
+  });
+
+  it('defaults productCount to 0 for categories without non-deleted products', async () => {
+    const other = new CategoryListItemReadModel(
+      OTHER_CATEGORY_ID,
+      'Khác',
+      'khac',
+      null,
+      new Date('2026-01-01T00:00:00.000Z'),
+      new Date('2026-01-01T00:00:00.000Z'),
+      null,
+    );
+    const { service, productsRepository } = setup(
+      executeFor({ categories: [category(), other] }),
+      new Map(),
+      new Map([[CATEGORY_ID, 3]]),
+    );
+
+    const result = await service.listCategories();
+
+    expect(result.map((item) => item.productCount)).toEqual([3, 0]);
+    expect(productsRepository.countByCategoryIds).toHaveBeenCalledWith([
+      CATEGORY_ID,
+      OTHER_CATEGORY_ID,
+    ]);
   });
 
   it('lists non-deleted products with stock and category names', async () => {
-    const { service, queryBusExecute } = setup(executeFor());
+    const { service, queryBusExecute, productsRepository } =
+      setup(executeFor());
 
     const result = await service.listProducts({
       search: 'cảm',
@@ -159,6 +197,7 @@ describe('StorefrontService', () => {
         },
       ],
     });
+    expect(productsRepository.countByCategoryIds).not.toHaveBeenCalled();
   });
 
   it('marks out-of-stock products', async () => {
@@ -173,7 +212,7 @@ describe('StorefrontService', () => {
   });
 
   it('returns product detail with live stock', async () => {
-    const { service } = setup(executeFor());
+    const { service, productsRepository } = setup(executeFor());
 
     await expect(service.getProduct(PRODUCT_ID)).resolves.toMatchObject({
       id: PRODUCT_ID,
@@ -181,6 +220,7 @@ describe('StorefrontService', () => {
       inStock: true,
       categories: [{ id: CATEGORY_ID }],
     });
+    expect(productsRepository.countByCategoryIds).not.toHaveBeenCalled();
   });
 
   it('hides deleted products from the storefront', async () => {

@@ -83,12 +83,14 @@ export class MikroProductsRepository implements IProductsRepository {
       },
     );
 
-    const items = await Promise.all(
-      mikroProducts.map(async (mikroProduct) =>
-        ProductMapper.toDomain(
-          mikroProduct,
-          await this.findCategoryIds(mikroProduct.id),
-        ),
+    const categoryIdsByProductId = await this.findCategoryIdsByProductIds(
+      mikroProducts.map((mikroProduct) => mikroProduct.id),
+    );
+
+    const items = mikroProducts.map((mikroProduct) =>
+      ProductMapper.toDomain(
+        mikroProduct,
+        categoryIdsByProductId.get(mikroProduct.id) ?? [],
       ),
     );
 
@@ -125,6 +127,27 @@ export class MikroProductsRepository implements IProductsRepository {
     );
 
     return new Map(rows.map((row) => [row.productId, row.totalQuantity]));
+  }
+
+  public async countByCategoryIds(
+    categoryIds: string[],
+  ): Promise<Map<string, number>> {
+    if (categoryIds.length === 0) return new Map();
+
+    const placeholders = categoryIds.map(() => '?').join(', ');
+    const rows = (await this.entityManager.getConnection().execute(
+      `select pc.category_id, count(*)::int as product_count
+       from product_categories pc
+       inner join products p on p.id = pc.product_id
+       where p.deleted_at is null
+         and pc.category_id in (${placeholders})
+       group by pc.category_id`,
+      categoryIds,
+    )) as Array<{ category_id: string; product_count: number }>;
+
+    return new Map(
+      rows.map((row) => [row.category_id, Number(row.product_count)]),
+    );
   }
 
   public async existsById(id: string): Promise<boolean> {
@@ -196,6 +219,31 @@ export class MikroProductsRepository implements IProductsRepository {
     );
 
     return rows.map((row) => row.productId);
+  }
+
+  /** Lấy danh mục của cả trang trong một truy vấn, tránh N+1 từng sản phẩm. */
+  private async findCategoryIdsByProductIds(
+    productIds: string[],
+  ): Promise<Map<string, string[]>> {
+    const result = new Map<string, string[]>();
+    if (productIds.length === 0) return result;
+
+    const rows = await this.entityManager.find(
+      MikroProductCategory,
+      { productId: { $in: productIds } },
+      { fields: ['productId', 'categoryId'] },
+    );
+
+    for (const row of rows) {
+      const categoryIds = result.get(row.productId);
+      if (categoryIds) {
+        categoryIds.push(row.categoryId);
+      } else {
+        result.set(row.productId, [row.categoryId]);
+      }
+    }
+
+    return result;
   }
 
   private async persistProduct(
