@@ -21,6 +21,9 @@ export interface IStorefrontRepository {
 
   /** Chi tiết sản phẩm chưa xoá; trả về null nếu không tồn tại hoặc đã xoá mềm. */
   findProductById(id: string): Promise<StorefrontProduct | null>;
+
+  /** Nhiều sản phẩm chưa xoá trong một truy vấn; bỏ qua id không tồn tại/đã xoá. */
+  findProductsByIds(ids: string[]): Promise<StorefrontProduct[]>;
 }
 
 export const STOREFRONT_REPOSITORY = 'IStorefrontRepository';

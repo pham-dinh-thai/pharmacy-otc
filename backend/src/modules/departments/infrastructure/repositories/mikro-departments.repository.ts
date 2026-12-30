@@ -72,6 +72,21 @@ export class MikroDepartmentsRepository implements IDepartmentsRepository {
     return mikroDepartment ? DepartmentMapper.toDomain(mikroDepartment) : null;
   }
 
+  public async findByIds(ids: string[]): Promise<Map<string, Department>> {
+    if (ids.length === 0) return new Map();
+
+    const mikroDepartments = await this.entityManager.find(MikroDepartment, {
+      id: { $in: ids },
+    });
+
+    return new Map(
+      mikroDepartments.map((mikroDepartment) => {
+        const department = DepartmentMapper.toDomain(mikroDepartment);
+        return [department.getId(), department] as const;
+      }),
+    );
+  }
+
   public create(department: Department): Promise<Department> {
     return this.persistDepartment(new MikroDepartment(), department, true);
   }

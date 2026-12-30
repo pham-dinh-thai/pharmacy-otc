@@ -17,6 +17,21 @@ export class MikroAccountsRepository implements IAccountsRepository {
     return mikroAccount ? AccountMapper.toDomain(mikroAccount) : null;
   }
 
+  public async findByUserIds(userIds: string[]): Promise<Map<string, Account>> {
+    if (userIds.length === 0) return new Map();
+
+    const mikroAccounts = await this.entityManager.find(MikroAccount, {
+      userId: { $in: userIds },
+    });
+
+    return new Map(
+      mikroAccounts.map((mikroAccount) => {
+        const account = AccountMapper.toDomain(mikroAccount);
+        return [account.getUserId(), account] as const;
+      }),
+    );
+  }
+
   public async findByUserIdOrFail(userId: string): Promise<Account> {
     const account = await this.findByUserId(userId);
 

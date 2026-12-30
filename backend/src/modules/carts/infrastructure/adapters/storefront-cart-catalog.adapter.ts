@@ -14,14 +14,10 @@ export class StorefrontCartCatalogAdapter implements ICartCatalog {
   public async findProducts(
     productIds: string[],
   ): Promise<Map<string, StorefrontProduct>> {
-    const products = await Promise.all(
-      [...new Set(productIds)].map((id) => this.findProduct(id)),
-    );
+    const products = await this.storefrontService.getProductsByIds([
+      ...new Set(productIds),
+    ]);
 
-    return new Map(
-      products.flatMap((product) =>
-        product ? [[product.id, product] as const] : [],
-      ),
-    );
+    return new Map(products.map((product) => [product.id, product] as const));
   }
 }

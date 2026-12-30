@@ -22,6 +22,8 @@ export interface IDepartmentsRepository {
 
   findById(id: string): Promise<Department | null>;
 
+  findByIds(ids: string[]): Promise<Map<string, Department>>;
+
   create(department: Department): Promise<Department>;
 
   update(department: Department): Promise<Department>;

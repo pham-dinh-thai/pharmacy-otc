@@ -159,4 +159,36 @@ describe('MikroStorefrontRepository', () => {
       await expect(repository.findProductById(PRODUCT_ID)).resolves.toBeNull();
     });
   });
+
+  describe('findProductsByIds', () => {
+    it('fetches all requested products in one parameterized query', async () => {
+      const otherId = 'a26baada-37fd-48bf-a366-b465eb7ff608';
+      const { repository, execute } = setup();
+      execute.mockResolvedValueOnce([
+        productRow(),
+        productRow({ id: otherId, stock_quantity: 0 }),
+      ]);
+
+      const result = await repository.findProductsByIds([
+        PRODUCT_ID,
+        otherId,
+        PRODUCT_ID,
+      ]);
+
+      expect(result).toHaveLength(2);
+      expect(result[0].id).toBe(PRODUCT_ID);
+      expect(result[1]).toMatchObject({ id: otherId, inStock: false });
+      expect(execute).toHaveBeenCalledTimes(1);
+      const [sql, params] = execute.mock.calls[0];
+      expect(sql).toContain('where p.id in (?, ?) and p.deleted_at is null');
+      expect(params).toEqual([PRODUCT_ID, otherId]);
+    });
+
+    it('does not query when ids is empty', async () => {
+      const { repository, execute } = setup();
+
+      await expect(repository.findProductsByIds([])).resolves.toEqual([]);
+      expect(execute).not.toHaveBeenCalled();
+    });
+  });
 });

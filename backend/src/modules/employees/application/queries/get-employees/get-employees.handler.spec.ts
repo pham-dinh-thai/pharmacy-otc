@@ -36,23 +36,23 @@ const setup = (items: Employee[], total = items.length) => {
   const findPage = jest.fn<
     (options: FindEmployeesOptions) => Promise<EmployeePage>
   >(() => Promise.resolve({ items, total }));
-  const create = jest.fn<(employee: Employee) => Promise<EmployeeReadModel>>(
-    () => Promise.resolve(readModel()),
-  );
+  const createMany = jest.fn<
+    (employees: Employee[]) => Promise<EmployeeReadModel[]>
+  >((employees) => Promise.resolve(employees.map(() => readModel())));
   const repository = { findPage } as unknown as IEmployeesRepository;
-  const factory = { create } as unknown as EmployeeReadModelFactory;
+  const factory = { createMany } as unknown as EmployeeReadModelFactory;
 
   return {
     handler: new GetEmployeesHandler(repository, factory),
     findPage,
-    create,
+    createMany,
   };
 };
 
 describe('GetEmployeesHandler', () => {
-  it('uses page 1 and limit 20 by default', async () => {
+  it('uses page 1 and limit 20 by default and maps items in one batch call', async () => {
     const employee = {} as Employee;
-    const { handler, findPage, create } = setup([employee], 13);
+    const { handler, findPage, createMany } = setup([employee], 13);
 
     const result = await handler.execute(new GetEmployeesQuery());
 
@@ -64,7 +64,8 @@ describe('GetEmployeesHandler', () => {
       position: undefined,
       status: undefined,
     });
-    expect(create).toHaveBeenCalledTimes(1);
+    expect(createMany).toHaveBeenCalledTimes(1);
+    expect(createMany).toHaveBeenCalledWith([employee]);
     expect(result).toMatchObject({ total: 13, page: 1, limit: 20 });
     expect(result.items[0].id).toBe(EMPLOYEE_ID);
   });

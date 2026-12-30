@@ -34,9 +34,7 @@ export class GetEmployeesHandler implements IQueryHandler<
     });
 
     return new EmployeePageReadModel(
-      await Promise.all(
-        result.items.map((employee) => this.readModelFactory.create(employee)),
-      ),
+      await this.readModelFactory.createMany(result.items),
       result.total,
       page,
       limit,

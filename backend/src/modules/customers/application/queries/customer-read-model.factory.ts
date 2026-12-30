@@ -4,6 +4,7 @@ import {
   USERS_REPOSITORY,
   type IUsersRepository,
 } from '../../../users/domain/users.repository';
+import type { User } from '../../../users/domain/user.aggregate';
 import { Customer } from '../../domain/customer.aggregate';
 import { CustomerDetailReadModel } from './customer-detail.read-model';
 
@@ -15,15 +16,36 @@ export class CustomerReadModelFactory {
   ) {}
 
   public async create(customer: Customer): Promise<CustomerDetailReadModel> {
-    const user = await this.usersRepository.findById(customer.getUserId());
+    const [result] = await this.createMany([customer]);
 
-    if (!user) {
-      throw new UserByIdNotFoundException(
-        customer.getUserId(),
-        `User id ${customer.getUserId()} for customer ${customer.getId()} not found`,
-      );
-    }
+    return result;
+  }
 
+  public async createMany(
+    customers: Customer[],
+  ): Promise<CustomerDetailReadModel[]> {
+    if (customers.length === 0) return [];
+
+    const userIds = [
+      ...new Set(customers.map((customer) => customer.getUserId())),
+    ];
+    const users = await this.usersRepository.findByIds(userIds);
+
+    return customers.map((customer) => {
+      const user = users.get(customer.getUserId());
+
+      if (!user) {
+        throw new UserByIdNotFoundException(
+          customer.getUserId(),
+          `User id ${customer.getUserId()} for customer ${customer.getId()} not found`,
+        );
+      }
+
+      return this.toReadModel(customer, user);
+    });
+  }
+
+  private toReadModel(customer: Customer, user: User): CustomerDetailReadModel {
     return new CustomerDetailReadModel(
       customer.getId(),
       user.getId(),

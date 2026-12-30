@@ -14,28 +14,20 @@ export class ProductsCheckoutCatalogAdapter implements ICheckoutCatalog {
   public async findByIds(
     productIds: string[],
   ): Promise<Map<string, CheckoutProductSnapshot>> {
-    const products = await Promise.all(
-      [...new Set(productIds)].map((id) =>
-        this.productsRepository.findById(id),
-      ),
-    );
+    const productsById = await this.productsRepository.findByIds([
+      ...new Set(productIds),
+    ]);
 
     return new Map(
-      products.flatMap((product) => {
-        if (!product) return [];
-
-        return [
-          [
-            product.getId(),
-            {
-              productId: product.getId(),
-              name: product.getName(),
-              sku: product.getSku(),
-              unitPrice: BigInt(product.getUnitPrice()),
-            } satisfies CheckoutProductSnapshot,
-          ] as const,
-        ];
-      }),
+      [...productsById.values()].map((product) => [
+        product.getId(),
+        {
+          productId: product.getId(),
+          name: product.getName(),
+          sku: product.getSku(),
+          unitPrice: BigInt(product.getUnitPrice()),
+        } satisfies CheckoutProductSnapshot,
+      ]),
     );
   }
 }

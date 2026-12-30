@@ -254,6 +254,46 @@ describe('MikroProductsRepository', () => {
       expect(findOne).toHaveBeenCalledWith(MikroProduct, { id: PRODUCT_ID });
       expect(result?.getDeletedAt()).toEqual(DELETED_AT);
     });
+
+    it('findByIds loads products and category links in two queries and maps by id', async () => {
+      const { repository, find } = setup();
+      find.mockImplementation((entity) => {
+        if (entity === MikroProduct) {
+          return Promise.resolve([
+            persistentProduct(null, PRODUCT_ID),
+            persistentProduct(null, OTHER_PRODUCT_ID),
+          ]);
+        }
+        if (entity === MikroProductCategory) {
+          return Promise.resolve([
+            { productId: OTHER_PRODUCT_ID, categoryId: CATEGORY_ID_2 },
+            { productId: PRODUCT_ID, categoryId: CATEGORY_ID_1 },
+          ]);
+        }
+
+        return Promise.resolve([]);
+      });
+
+      const result = await repository.findByIds([PRODUCT_ID, OTHER_PRODUCT_ID]);
+
+      expect(find).toHaveBeenCalledTimes(2);
+      expect(find).toHaveBeenCalledWith(MikroProduct, {
+        id: { $in: [PRODUCT_ID, OTHER_PRODUCT_ID] },
+        deletedAt: null,
+      });
+      expect(result.size).toBe(2);
+      expect(result.get(PRODUCT_ID)?.getCategoryIds()).toEqual([CATEGORY_ID_1]);
+      expect(result.get(OTHER_PRODUCT_ID)?.getCategoryIds()).toEqual([
+        CATEGORY_ID_2,
+      ]);
+    });
+
+    it('findByIds returns an empty map without querying when ids is empty', async () => {
+      const { repository, find } = setup();
+
+      await expect(repository.findByIds([])).resolves.toEqual(new Map());
+      expect(find).not.toHaveBeenCalled();
+    });
   });
 
   describe('writes', () => {

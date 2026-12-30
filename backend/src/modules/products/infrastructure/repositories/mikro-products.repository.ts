@@ -105,6 +105,28 @@ export class MikroProductsRepository implements IProductsRepository {
     return this.findByIdWithCondition(id, false);
   }
 
+  public async findByIds(ids: string[]): Promise<Map<string, Product>> {
+    if (ids.length === 0) return new Map();
+
+    const mikroProducts = await this.entityManager.find(MikroProduct, {
+      id: { $in: ids },
+      deletedAt: null,
+    });
+    const categoryIdsByProductId = await this.findCategoryIdsByProductIds(
+      mikroProducts.map((mikroProduct) => mikroProduct.id),
+    );
+
+    return new Map(
+      mikroProducts.map((mikroProduct) => {
+        const product = ProductMapper.toDomain(
+          mikroProduct,
+          categoryIdsByProductId.get(mikroProduct.id) ?? [],
+        );
+        return [product.getId(), product] as const;
+      }),
+    );
+  }
+
   public async findStockQuantities(
     productIds: string[],
   ): Promise<Map<string, number>> {

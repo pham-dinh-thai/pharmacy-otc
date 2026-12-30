@@ -44,7 +44,7 @@ export class MikroCustomersRepository implements ICustomersRepository {
     );
 
     return {
-      items: await Promise.all(rows.map((row) => this.toDomain(row))),
+      items: await this.toDomains(rows),
       total,
     };
   }
@@ -141,20 +141,50 @@ export class MikroCustomersRepository implements ICustomersRepository {
   }
 
   private async toDomain(row: MikroCustomer): Promise<Customer> {
+    const [customer] = await this.toDomains([row]);
+
+    return customer;
+  }
+
+  /** Gom phones và addresses của cả trang bằng 2 truy vấn thay vì 2 truy vấn mỗi khách. */
+  private async toDomains(rows: MikroCustomer[]): Promise<Customer[]> {
+    if (rows.length === 0) return [];
+
+    const customerIds = rows.map((row) => row.id);
     const [phones, addresses] = await Promise.all([
       this.entityManager.find(
         MikroCustomerPhone,
-        { customerId: row.id },
+        { customerId: { $in: customerIds } },
         { orderBy: { createdAt: 'asc' } },
       ),
       this.entityManager.find(
         MikroCustomerAddress,
-        { customerId: row.id },
+        { customerId: { $in: customerIds } },
         { orderBy: { createdAt: 'asc' } },
       ),
     ]);
 
-    return CustomerMapper.toDomain(row, phones, addresses);
+    const phonesByCustomer = new Map<string, MikroCustomerPhone[]>();
+    for (const phone of phones) {
+      const list = phonesByCustomer.get(phone.customerId) ?? [];
+      list.push(phone);
+      phonesByCustomer.set(phone.customerId, list);
+    }
+
+    const addressesByCustomer = new Map<string, MikroCustomerAddress[]>();
+    for (const address of addresses) {
+      const list = addressesByCustomer.get(address.customerId) ?? [];
+      list.push(address);
+      addressesByCustomer.set(address.customerId, list);
+    }
+
+    return rows.map((row) =>
+      CustomerMapper.toDomain(
+        row,
+        phonesByCustomer.get(row.id) ?? [],
+        addressesByCustomer.get(row.id) ?? [],
+      ),
+    );
   }
 
   private async insertContacts(customer: Customer): Promise<void> {

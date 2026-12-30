@@ -32,4 +32,8 @@ export class StorefrontService {
   public async getProduct(id: string): Promise<StorefrontProduct | null> {
     return this.storefrontRepository.findProductById(id);
   }
+
+  public async getProductsByIds(ids: string[]): Promise<StorefrontProduct[]> {
+    return this.storefrontRepository.findProductsByIds(ids);
+  }
 }

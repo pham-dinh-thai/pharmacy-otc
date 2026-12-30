@@ -63,7 +63,7 @@ describe('HandlePaymentIpnHandler (integration)', () => {
 
   it('marks order paid once when the same IPN is delivered twice', async () => {
     const commandBus = {
-      execute: jest.fn().mockResolvedValue(undefined),
+      execute: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
     } as unknown as CommandBus;
 
     const runHandler = async () => {

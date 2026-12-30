@@ -41,6 +41,9 @@ const setup = () => {
     findProductById: jest
       .fn<IStorefrontRepository['findProductById']>()
       .mockResolvedValue(product),
+    findProductsByIds: jest
+      .fn<IStorefrontRepository['findProductsByIds']>()
+      .mockResolvedValue([product]),
   };
 
   return { service: new StorefrontService(repository), repository };
@@ -77,5 +80,15 @@ describe('StorefrontService', () => {
 
     await expect(service.getProduct(PRODUCT_ID)).resolves.toBe(product);
     expect(repository.findProductById).toHaveBeenCalledWith(PRODUCT_ID);
+  });
+
+  it('delegates batch product lookup to the storefront repository', async () => {
+    const { service, repository } = setup();
+
+    await expect(service.getProductsByIds([PRODUCT_ID])).resolves.toEqual([
+      product,
+    ]);
+    expect(repository.findProductsByIds).toHaveBeenCalledTimes(1);
+    expect(repository.findProductsByIds).toHaveBeenCalledWith([PRODUCT_ID]);
   });
 });

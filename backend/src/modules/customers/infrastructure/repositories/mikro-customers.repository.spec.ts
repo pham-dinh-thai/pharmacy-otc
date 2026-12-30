@@ -8,12 +8,16 @@ import { MikroUser } from '../../../users/infrastructure/entities/mikro-user.ent
 import { Customer } from '../../domain/customer.aggregate';
 
 const CUSTOMER_ID = '4e770b20-0ab6-494a-9bfd-e475e07c7a17';
+const OTHER_CUSTOMER_ID = 'a26baada-37fd-48bf-a366-b465eb7ff608';
 const USER_ID = '7d0d2c55-9a9d-4c7d-9f6a-3f7f5a1b2c3d';
 const DELETED_AT = new Date('2026-02-01T00:00:00Z');
 
-const persistentCustomer = (deletedAt: Date | null = null): MikroCustomer =>
+const persistentCustomer = (
+  deletedAt: Date | null = null,
+  id = CUSTOMER_ID,
+): MikroCustomer =>
   Object.assign(new MikroCustomer(), {
-    id: CUSTOMER_ID,
+    id,
     userId: USER_ID,
     gender: null,
     dateOfBirth: null,
@@ -152,6 +156,87 @@ describe('MikroCustomersRepository', () => {
       '12 Nguyễn Huệ',
     );
     expect(result.items[0].getDeletedAt()).toEqual(DELETED_AT);
+  });
+
+  it('loads phones and addresses for a page in two batched queries grouped by customer', async () => {
+    const { repository, findAndCount, find } = setup();
+    findAndCount.mockResolvedValue([
+      [
+        persistentCustomer(null, CUSTOMER_ID),
+        persistentCustomer(null, OTHER_CUSTOMER_ID),
+      ],
+      2,
+    ]);
+    find.mockImplementation((entity) => {
+      if (entity === MikroCustomerPhone) {
+        return Promise.resolve([
+          {
+            id: '7d0d2c55-9a9d-4c7d-9f6a-3f7f5a1b2c3d',
+            customerId: OTHER_CUSTOMER_ID,
+            phone: '0900000002',
+            isPrimary: true,
+            createdAt: new Date('2026-01-02'),
+          },
+          {
+            id: '6f88c331-1bc7-4d5e-8e1f-a7c2d9e40b11',
+            customerId: CUSTOMER_ID,
+            phone: '0900000001',
+            isPrimary: true,
+            createdAt: new Date('2026-01-01'),
+          },
+        ]);
+      }
+      if (entity === MikroCustomerAddress) {
+        return Promise.resolve([
+          {
+            id: '9b781a20-0ab6-494a-9bfd-e475e07c7a17',
+            customerId: CUSTOMER_ID,
+            address: 'Addr 1',
+            isDefault: true,
+            createdAt: new Date('2026-01-01'),
+          },
+        ]);
+      }
+
+      return Promise.resolve([]);
+    });
+
+    const result = await repository.findPage({ limit: 20, offset: 0 });
+
+    expect(find).toHaveBeenCalledTimes(2);
+    expect(find).toHaveBeenCalledWith(
+      MikroCustomerPhone,
+      { customerId: { $in: [CUSTOMER_ID, OTHER_CUSTOMER_ID] } },
+      { orderBy: { createdAt: 'asc' } },
+    );
+    expect(find).toHaveBeenCalledWith(
+      MikroCustomerAddress,
+      { customerId: { $in: [CUSTOMER_ID, OTHER_CUSTOMER_ID] } },
+      { orderBy: { createdAt: 'asc' } },
+    );
+
+    expect(result.items[0].getPhones().map((p) => p.getPhone())).toEqual([
+      '0900000001',
+    ]);
+    expect(result.items[0].getAddresses().map((a) => a.getAddress())).toEqual([
+      'Addr 1',
+    ]);
+    expect(result.items[1].getPhones().map((p) => p.getPhone())).toEqual([
+      '0900000002',
+    ]);
+    expect(result.items[1].getAddresses()).toEqual([]);
+  });
+
+  it('does not query contacts when the page has no customers', async () => {
+    const { repository, find } = setup();
+
+    await expect(
+      repository.findPage({ limit: 20, offset: 0 }),
+    ).resolves.toEqual({
+      items: [],
+      total: 0,
+    });
+    expect(find).not.toHaveBeenCalled();
   });
 
   it('excludes deleted records in findById but includes them in findByIdIncludingDeleted', async () => {

@@ -15,6 +15,21 @@ export class MikroUsersRepository implements IUsersRepository {
     return mikroUser ? UserMapper.toDomain(mikroUser) : null;
   }
 
+  public async findByIds(ids: string[]): Promise<Map<string, User>> {
+    if (ids.length === 0) return new Map();
+
+    const mikroUsers = await this.entityManager.find(MikroUser, {
+      id: { $in: ids },
+    });
+
+    return new Map(
+      mikroUsers.map((mikroUser) => {
+        const user = UserMapper.toDomain(mikroUser);
+        return [user.getId(), user] as const;
+      }),
+    );
+  }
+
   public async findByEmail(email: string): Promise<User | null> {
     const mikroUser = await this.entityManager.findOne(MikroUser, { email });
 

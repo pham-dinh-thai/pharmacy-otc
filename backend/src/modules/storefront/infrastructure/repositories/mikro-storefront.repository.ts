@@ -123,6 +123,21 @@ export class MikroStorefrontRepository implements IStorefrontRepository {
     const row = rows[0];
     return row ? toStorefrontProduct(row) : null;
   }
+
+  public async findProductsByIds(ids: string[]): Promise<StorefrontProduct[]> {
+    const uniqueIds = [...new Set(ids)];
+    if (uniqueIds.length === 0) return [];
+
+    const placeholders = uniqueIds.map(() => '?').join(', ');
+    const rows = (await this.entityManager
+      .getConnection()
+      .execute(
+        `${PRODUCT_SELECT} where p.id in (${placeholders}) and p.deleted_at is null`,
+        uniqueIds,
+      )) as ProductRow[];
+
+    return rows.map(toStorefrontProduct);
+  }
 }
 
 function buildProductWhere(filters: ListStorefrontProducts): {

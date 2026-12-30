@@ -32,9 +32,7 @@ export class GetCustomersHandler implements IQueryHandler<
       deleted,
     });
 
-    const details = await Promise.all(
-      result.items.map((customer) => this.readModelFactory.create(customer)),
-    );
+    const details = await this.readModelFactory.createMany(result.items);
 
     return new CustomerPageReadModel(
       details.map((detail) => CustomerListItemReadModel.fromDetail(detail)),

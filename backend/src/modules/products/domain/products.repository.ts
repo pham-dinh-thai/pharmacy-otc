@@ -24,6 +24,9 @@ export interface IProductsRepository {
 
   findById(id: string): Promise<Product | null>;
 
+  /** Chỉ sản phẩm chưa xoá, map theo id. */
+  findByIds(ids: string[]): Promise<Map<string, Product>>;
+
   /** Tồn thực tế theo productId, lấy từ view `inventories`. */
   findStockQuantities(productIds: string[]): Promise<Map<string, number>>;
 
